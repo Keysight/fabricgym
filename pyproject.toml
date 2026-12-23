@@ -33,7 +33,7 @@ dependencies = [
     "Pygments>=2.17",
     # The CLI uses typer's public API, except for shell completion
     # (fabricgym/_cli/_completion.py); the range is the typers the unit suite ran on.
-    "typer>=0.29,<0.30",
+    "typer>=0.29.5,<0.30",
     "rich>=15,<15.1",
     "structlog>=26.1,<26.2",
     "PyYAML>=5.4",
