@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../schemas/profile.json
+file_kind: profile
+name: nxos-spine-roce
+kind: nxos-9500v
+nos_version: "10.5.5.M"
+nos_interface_naming:
+  format: "Ethernet1/{n}"
+  start: 1
+  stride: 1
+defaults:
+  mtu: 9216
+fabric_link_config:
+  - "interface {interface}"
+  - "  no switchport"
+  - "  ip address {ip}/{prefix_len}"
+  - "  mtu {mtu}"
+  - "  no shutdown"
+global_config:
+  - "hostname {node_name}"
+routing:
+  - nxos-rocev2-qos
+  - nxos-bgp

@@ -1,0 +1,30 @@
+file_kind: physical_inventory
+name: physical-sonic-frr-test
+defaults:
+  kind: sonic
+  credentials: sonic-admin
+nodes:
+  spine-a: { role: spine, host: spine-a.example.com }
+  spine-b: { role: spine, host: spine-b.example.com }
+  leaf-a:  { role: leaf,  host: leaf-a.example.com }
+  leaf-b:
+    role: leaf
+    host: leaf-b.example.com
+    gnmi: { port: 8080, tls_mode: mtls-verify, credential_ref: leaf-b-gnmi }
+links:
+  - { a: [spine-a, Ethernet96],  b: [leaf-b, Ethernet96] }
+  - { a: [spine-a, Ethernet100], b: [leaf-b, Ethernet100] }
+  - { a: [spine-a, Ethernet104], b: [leaf-b, Ethernet104] }
+  - { a: [spine-a, Ethernet108], b: [leaf-b, Ethernet108] }
+  - { a: [spine-a, Ethernet112], b: [leaf-a, Ethernet112] }
+  - { a: [spine-a, Ethernet116], b: [leaf-a, Ethernet116] }
+  - { a: [spine-a, Ethernet120], b: [leaf-a, Ethernet120] }
+  - { a: [spine-a, Ethernet124], b: [leaf-a, Ethernet124] }
+  - { a: [spine-b, Ethernet96],  b: [leaf-a, Ethernet96] }
+  - { a: [spine-b, Ethernet100], b: [leaf-a, Ethernet100] }
+  - { a: [spine-b, Ethernet104], b: [leaf-a, Ethernet104] }
+  - { a: [spine-b, Ethernet108], b: [leaf-a, Ethernet108] }
+  - { a: [spine-b, Ethernet112], b: [leaf-b, Ethernet112] }
+  - { a: [spine-b, Ethernet116], b: [leaf-b, Ethernet116] }
+  - { a: [spine-b, Ethernet120], b: [leaf-b, Ethernet120] }
+  - { a: [spine-b, Ethernet124], b: [leaf-b, Ethernet124] }

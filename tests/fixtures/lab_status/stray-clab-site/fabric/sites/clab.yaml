@@ -1,0 +1,14 @@
+# Site file: WHERE a fabric lands. Pair with a fabric file at build time:
+#   fabricgym fabric build <fabric>.yaml --site clap
+site: clap
+where: containerlab        # a platform name: fabricgym fabric list platforms
+inventory:
+  credentials: CHANGE-ME   # name in your credentials store
+  spines: []               # positional: binds spine1, spine2, ... in order
+  leaves: {}               # or an explicit map: { leaf1: leaf-a.example.com }
+  cables: []               # endpoints use FABRIC node names; or run:
+                           #   fabricgym fabric discover <fabric> --site clap
+# nodes:
+#   leaf1: { gnmi: { port: 8080, tls_mode: mtls-verify, credential_ref: leaf1-gnmi } }
+# addressing:
+#   mode: adopt            # allocate | adopt | none (default comes from `where`)

@@ -1,0 +1,31 @@
+# Contract fixture — pinned by tests/integration/fabric; edits require
+# FABRICGYM_UPDATE_GOLDEN=1 golden regen + review. Pairs with
+# fabric/examples/physical-l2-aresone.yaml. Inventory keys bind
+# positionally in tier order: spines -> spine1, spine2; leaves -> leaf1,
+# leaf2 (D7). The chassis endpoint keeps its own ref name (first DNS label
+# of its host) — it is not a fabric graph node.
+site: example-aresone-lab
+where: physical-l2
+inventory:
+  credentials: sonic-admin
+  # spine-a shows the no-DNS form: `ip` is dialed, `name` is validated.
+  spines:
+    - { name: spine-a.example.com, ip: 192.0.2.10 }
+    - spine-b.example.com
+  leaves: [leaf-a.example.com, leaf-b.example.com]
+  chassis: { kind: keysight-aresone, host: aresone1.example.com, credentials: aresone-admin }
+  cables:
+    # spine-leaf uplinks
+    - { a: [spine1, Ethernet0], b: [leaf1, Ethernet0] }
+    - { a: [spine1, Ethernet4], b: [leaf2, Ethernet4] }
+    - { a: [spine2, Ethernet0], b: [leaf1, Ethernet8] }
+    - { a: [spine2, Ethernet4], b: [leaf2, Ethernet0] }
+    # leaf<->chassis: the chassis endpoint names the chassis (first DNS label) + port_id
+    - { a: [leaf1, Ethernet32], b: [aresone1, 1.1.1] }
+    - { a: [leaf1, Ethernet36], b: [aresone1, 1.1.2] }
+    - { a: [leaf1, Ethernet40], b: [aresone1, 1.2.1] }
+    - { a: [leaf1, Ethernet44], b: [aresone1, 1.2.2] }
+    - { a: [leaf2, Ethernet32], b: [aresone1, 1.3.1] }
+    - { a: [leaf2, Ethernet36], b: [aresone1, 1.3.2] }
+    - { a: [leaf2, Ethernet40], b: [aresone1, 1.4.1] }
+    - { a: [leaf2, Ethernet44], b: [aresone1, 1.4.2] }

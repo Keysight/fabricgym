@@ -1,0 +1,94 @@
+# Publish the public documentation site to GitHub Pages.
+#
+# Publishes ONE version, the ref it runs on, at the site root. Versioned
+# publication (every release rebuilt with a version picker, plus a top-level
+# index) is designed but not built; the shape is sketched at the bottom.
+#
+# Needs, as a one-time repository setting: Pages source "GitHub Actions".
+name: docs-publish
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Never cancel a deployment part-way; queue the next one instead.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup
+        with:
+          go: "true"
+
+      # The generator documents what is installed, so the published site must
+      # come from an environment holding core alone.
+      - name: Core only, no plugins
+        run: uv run --no-sync python .github/scripts/assert_no_plugins.py
+
+      # The page source links and Project-URLs must name the public home.
+      - name: Links name the public home
+        run: |
+          grep -q '^repo-url: https://github.com/keysight/fabricgym/' docs/site/shell.md \
+            || { echo "::error::docs/site/shell.md repo-url does not point at github.com/keysight/fabricgym"; exit 1; }
+          bad=$(sed -n '/^\[project.urls\]/,/^\[/p' pyproject.toml | grep '= "' \
+            | grep -v -E '= "https://(github\.com/keysight/fabricgym|keysight\.github\.io/fabricgym)' || true)
+          [ -z "$bad" ] || { echo "::error::pyproject.toml [project.urls] has a URL outside the public home: $bad"; exit 1; }
+
+      # The documented contract (docs.just, recipe `site`): --public, --shell, -o.
+      - name: Build public site
+        run: just docs::site --public -o build/pages
+
+      # Fails on a repository without Pages (an RC repo, a fork); only the
+      # publishing repository needs it. The rest of the build runs everywhere.
+      - if: github.repository == 'Keysight/fabricgym'
+        uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/pages
+
+  # Only the public repository publishes. A tag pushed to a private RC repo
+  # or a fork builds the site but never deploys it: Pages visibility there
+  # depends on org settings, and a fork's site would pose as the project's.
+  deploy:
+    if: github.repository == 'Keysight/fabricgym'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Only this job can write Pages and mint the OIDC token Pages needs.
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
+
+# --- Versioned publication: NOT implemented --------------------------------
+# Needs, none of which exist yet:
+#   1. a publish shell (docs/site/shell.md plus a version block) and a test
+#      that keeps the two in step;
+#   2. a top-level page listing versions, and a `latest` alias;
+#   3. public tags to build from (v1.0.0 onward).
+# Shape of the build step once they do:
+#   - actions/checkout with fetch-depth: 0 (tags)
+#   - for each tag >= v1.0.0:
+#       git worktree add "$RUNNER_TEMP/src/$tag" "$tag"
+#       mkdir -p build/pages/$tag            # create every dir before rendering any
+#   - for each tag: (cd the worktree && uv sync --locked ... &&
+#       just docs::site --public --shell <publish shell> -o "$GITHUB_WORKSPACE/build/pages/$tag")
+#   - render the top-level page, then upload build/pages as above.
+# Each tag needs its own venv (the generator documents the installed API), so
+# build time grows with the number of releases.

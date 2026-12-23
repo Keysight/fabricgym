@@ -1,0 +1,55 @@
+# FabricGym Local Configuration (User-Specific)
+#
+# Copy this file to: config/fabricgym.local.yaml
+# This file should NOT be checked into git (it's in .gitignore)
+#
+# Use this for:
+# - SSH usernames for hosts
+# - Custom result directories
+# - Personal API keys or URLs
+# - Machine-specific settings
+#
+# Usage:
+#   cp config/fabricgym.local.yaml.example config/fabricgym.local.yaml
+#   # Then edit fabricgym.local.yaml with your settings
+#
+# Sample configurations below - uncomment and modify as needed:
+
+# Config schema version (managed automatically by setup/upgrade commands)
+config_version: 1
+
+# Per-host SSH configuration
+hosts:
+  # A lab host reached over SSH (for example a nic-host rig)
+  host0.example.com:
+    user: your-username
+    alias: host0
+    # key_file: ~/.ssh/id_rsa  # Optional: specify SSH key
+
+  # DevPod hosts (usually no user needed if using SSH config)
+  fabricgym.devpod:
+    user: null  # Uses your SSH config
+    alias: fabricgym
+
+  # Add more hosts as needed
+  # another-server.example.com:
+  #   user: your-username
+  #   alias: server2
+
+# Override the Prometheus URL if using port forwarding
+# telemetry:
+#   prometheus_url: "http://localhost:9190"  # With port offset
+
+# Override the results root (runs go in its runs/; default: results)
+# results:
+#   base_dir: "/custom/path/to/results"
+
+# Containerlab container lifecycle behavior
+# containerlab:
+#   cleanup_after_run: true  # Auto-remove containers after experiments
+
+# Default workload parameters (override with CLI flags)
+# workload_defaults:
+#   message_sizes_mb: [256, 1024]  # Default message sizes
+#   repetitions: 3  # Default repetitions per size
+#   verbose: false  # Show detailed output by default

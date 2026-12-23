@@ -1,0 +1,87 @@
+name: Bug report
+description: FabricGym did something wrong, or failed without saying why.
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please do **not** report a security vulnerability here; see SECURITY.md.
+
+        Before pasting output, remove anything private: hostnames, management addresses, user names, and anything from `fabric/credentials/`.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you expected, and what happened instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: command
+    attributes:
+      label: Command run
+      description: The exact command line, and the directory you ran it from.
+      render: shell
+      placeholder: fabricgym run traffic -t fabric/bound/...
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: fabricgym --version
+      description: Output of `fabricgym --version` (or `bin/fabricgym --version` in a clone).
+    validations:
+      required: true
+
+  - type: textarea
+    id: verify
+    attributes:
+      label: fabricgym setup verify
+      description: Output of `fabricgym setup verify`.
+      render: text
+    validations:
+      required: true
+
+  - type: dropdown
+    id: site-kind
+    attributes:
+      label: Site kind
+      description: Where the fabric runs.
+      options:
+        - containerlab
+        - physical
+        - not applicable (no fabric involved)
+    validations:
+      required: true
+
+  - type: input
+    id: nos
+    attributes:
+      label: Network OS and version
+      description: For example "SONiC 202405" or "Linux (netshoot)". Write "not applicable" if no fabric is involved.
+    validations:
+      required: true
+
+  - type: textarea
+    id: run-log
+    attributes:
+      label: Run directory log excerpt
+      description: |
+        If the command created a run directory, paste the lines around the first error from its `logs/<step>.log` (a failed step's message names the file), and say which file it came from.
+      render: text
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Operating system, Python version, how you installed FabricGym (PyPI or a clone), Docker and containerlab versions if relevant, and any plugins installed.
+    validations:
+      required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: Steps to reproduce on a smaller fabric, workarounds you tried, screenshots of a report.

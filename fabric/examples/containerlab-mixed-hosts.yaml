@@ -1,0 +1,18 @@
+# Containerlab clos where two of the four hosts use jumbo frames while the
+# other two keep the role default.
+# Shows per-node overrides layered on top of role defaults.
+fabric: containerlab-mixed-hosts
+topology: clos
+size: { spines: 2, leaves: 2, hosts_per_leaf: 2 }
+
+roles:
+  spine: { nos: linux, routing: bird-bgp }
+  leaf:  { nos: linux, routing: bird-bgp }
+  host:  { nos: linux }              # default for hosts that aren't overridden
+
+# Per-node overrides: keys are the fabric node names the template
+# materializes (host1..host4 for a 2x2x2 clos). Each value is a partial
+# role config that overrides the role default for that node only.
+nodes:
+  host3: { mtu: 9000 }
+  host4: { mtu: 9000 }

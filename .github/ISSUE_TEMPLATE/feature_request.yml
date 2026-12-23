@@ -1,0 +1,54 @@
+name: Feature request
+description: Something FabricGym should do that it does not.
+labels: ["enhancement", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Many additions (a workload, a fabric template, an impairment, a report) can ship as a plugin without changing core; the docs site's Plugin Seams section covers each one. Say below if you have looked at that route.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you are trying to measure or do, and what gets in the way today.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you propose
+      description: The behaviour, command, option or file format change you have in mind.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - fabric description or deploy
+        - workloads
+        - impairments or methodologies
+        - telemetry
+        - reports and analysis
+        - CLI
+        - plugin seams or public API
+        - documentation
+        - other
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other ways to get there, including a plugin, and why they fall short.
+
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contributing
+      options:
+        - label: I would like to work on this myself.

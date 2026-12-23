@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../schemas/profile.json
+file_kind: profile
+# AresONE host profile. The workload that drives the chassis handles port
+# ownership and L1 mode at workload-run time, so this profile does not
+# push any config — fabric_link_config and host_link_config are empty.
+# The l1_speed_mode default is propagated to DeployedInterface.l1_speed_mode
+# for that workload to read.
+name: keysight-aresone-host
+kind: ixos
+nos_version: "26.1.0"
+nos_interface_naming: "{inventory_port}"
+defaults:
+  mtu: 9100
+l1_speed_mode: "100g_pam4_rs_fec"
+# Chassis fanout LLDP is only valid after the first workload session
+# establishes the fanouts — pre-session, drift checks toward these ports
+# warn instead of aborting deploy.
+lldp_advisory: true
+fabric_link_config: []
+host_link_config: []

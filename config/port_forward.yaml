@@ -1,0 +1,19 @@
+# FabricGym Port Forward Configuration (global defaults)
+#
+# Service port templates - these define the standard ports for each service.
+# Create config/port_forward.local.yaml to configure which hosts to forward from.
+
+services:
+  prometheus:
+    local: 9090
+    remote: 9090
+
+  fabricgym_exporter:
+    local: 9108
+    remote: 9108
+
+# No hosts configured by default - add in port_forward.local.yaml
+hosts: {}
+
+# No overrides by default
+overrides: {}

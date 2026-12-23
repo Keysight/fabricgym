@@ -1,0 +1,28 @@
+---
+file_kind: config_template
+name: bird-bgp-fast
+config_path: /etc/bird.conf
+start_command: bird
+constants:
+  asn_base: 65001
+expand:
+  peer_configs:
+    over: fabric_peers
+    template:
+      - "protocol bgp {peer_name} { local as {local_asn}; neighbor {peer_ip} as {peer_asn}; connect retry time 2; error wait time 1, 4; keepalive time 3; hold time 9; ipv4 { import all; export all; }; }"
+---
+# BIRD eBGP config for CLOS fabrics, tuned to reconverge in seconds after a
+# link flap (stock BIRD can take minutes) with equal-cost routes merged into
+# ECMP. For repeated-failure experiments; bird-bgp is the default.
+# "scan time 1" matters as much as the BGP timers: after a link failure BIRD can
+# leave a stale ECMP route in the kernel until its next scan (60 s by default),
+# and a stale next hop plus a spine's valley route is a forwarding loop.
+# Each node gets a unique ASN (asn_base + node_index).
+# Leaves advertise host subnets via "protocol direct".
+# Spines relay routes between leaves.
+log syslog all;
+router id {router_id};
+protocol device {}
+protocol kernel { scan time 1; ipv4 { export all; }; merge paths yes limit 4; }
+protocol direct { ipv4; }
+{peer_configs}

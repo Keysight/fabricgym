@@ -1,0 +1,134 @@
+#!/bin/bash
+# Shorthand wrapper for uv run fabricgym, from any directory.
+# A bare call needs a clone that is an installation (`just init` makes it one).
+#
+# Shell completion:
+#   eval "$(bin/fabricgym --completions)"      # Add to .bashrc / .zshrc
+
+DIR="$(cd "$(dirname "$0")/.." && pwd)"
+
+clone_is_installation() {
+    grep -qs '^workspace:' "$DIR/.fabricgym/fabricgym.yaml"
+}
+
+# A clone that `just setup` made a portable installation finds it from any
+# directory; an explicit FABRICGYM_BOOTSTRAP_DIR always wins.
+if [ -z "${FABRICGYM_BOOTSTRAP_DIR:-}" ] && clone_is_installation; then
+    export FABRICGYM_BOOTSTRAP_DIR="$DIR/.fabricgym"
+fi
+
+# Shell completion support: eval "$(bin/fabricgym --completions)"
+if [ "$1" = "--completions" ]; then
+    shell="${2:-$(basename "$SHELL")}"
+    # The snippets call uv directly, so they carry the same default themselves.
+    BOOT_ENV=""
+    if clone_is_installation; then
+        BOOT_ENV='FABRICGYM_BOOTSTRAP_DIR="${FABRICGYM_BOOTSTRAP_DIR:-'"$DIR"'/.fabricgym}"'
+    fi
+    case "$shell" in
+        bash)
+            cat <<BASH_COMP
+_fabricgym_completion() {
+    local IFS=\$'\\n'
+    local fabricgym_dir="$DIR"
+    local cache_file="\$fabricgym_dir/.fabricgym_comp_cache/bash"
+    local key_file="\$fabricgym_dir/pyproject.toml"
+
+    # Top-level subcommand completion: the cache holds every subcommand (an
+    # empty word), whatever is typed now, and the word picks from it.
+    if [ "\$COMP_CWORD" -eq 1 ]; then
+        if ! [ -f "\$cache_file" ] || ! [ "\$cache_file" -nt "\$key_file" ]; then
+            mkdir -p "\$fabricgym_dir/.fabricgym_comp_cache"
+            env COMP_WORDS="\${COMP_WORDS[0]} " \\
+                COMP_CWORD=1 \\
+                $BOOT_ENV \\
+                _FABRICGYM_COMPLETE=complete_bash uv run --project "$DIR" fabricgym 2>/dev/null > "\$cache_file"
+        fi
+        COMPREPLY=( \$(compgen -W "\$(cat "\$cache_file")" -- "\${COMP_WORDS[1]}") )
+        return 0
+    fi
+
+    # Deeper completions: always live
+    COMPREPLY=( \$( env COMP_WORDS="\${COMP_WORDS[*]}" \\
+                   COMP_CWORD=\$COMP_CWORD \\
+                   $BOOT_ENV \\
+                   _FABRICGYM_COMPLETE=complete_bash uv run --project "$DIR" fabricgym 2>/dev/null ) )
+    return 0
+}
+
+complete -F _fabricgym_completion fabricgym
+complete -F _fabricgym_completion bin/fabricgym
+BASH_COMP
+            ;;
+        zsh)
+            cat <<ZSH_COMP
+_fabricgym_completion() {
+    local fabricgym_dir="$DIR"
+    local cache_file="\$fabricgym_dir/.fabricgym_comp_cache/zsh"
+    local key_file="\$fabricgym_dir/pyproject.toml"
+
+    # Top-level subcommand completion: the cache holds every subcommand (an
+    # empty word), whatever is typed now; the completion system picks by the word.
+    if (( CURRENT == 2 )); then
+        if [[ ! -f "\$cache_file" || ! "\$cache_file" -nt "\$key_file" ]]; then
+            mkdir -p "\$fabricgym_dir/.fabricgym_comp_cache"
+            env _TYPER_COMPLETE_ARGS="\${words[1]} " \\
+                _FABRICGYM_COMPLETE=complete_zsh \\
+                $BOOT_ENV \\
+                uv run --project "$DIR" fabricgym 2>/dev/null > "\$cache_file"
+        fi
+        eval \$(cat "\$cache_file")
+        return 0
+    fi
+
+    # Deeper completions: always live
+    local result=\$(env _TYPER_COMPLETE_ARGS="\${words[1,\$CURRENT]}" \\
+               _FABRICGYM_COMPLETE=complete_zsh \\
+               $BOOT_ENV \\
+               uv run --project "$DIR" fabricgym 2>/dev/null)
+    # Workaround for Typer bug: Typer's ZshComplete.format_completion()
+    # discards CompletionItem.type, so Click's PATH type (type="file")
+    # gets wrapped in _arguments instead of triggering _path_files.
+    # Detect the pattern: _arguments with a single item (Typer echoing
+    # back the input for a PATH arg) and fall back to _files.
+    # TODO: Remove after https://github.com/fastapi/typer/pull/1673 is merged.
+    if [[ "\$result" == "_arguments '*: :(("* ]]; then
+        local inner="\${result#*:\(\(}"
+        inner="\${inner%%\)\)*}"
+        # Count completion items — each is a quoted string pair or single
+        # A single item (or empty) means PATH echo-back → use _files
+        local newlines=\$(printf '%s' "\$inner" | tr -cd '\\n' | wc -c)
+        if (( newlines == 0 )); then
+            _files
+            return 0
+        fi
+    fi
+    # Suppress bare _files after subcommand (e.g. "bin/fabricgym run <TAB>")
+    if [[ "\$result" == "_files" && "\${words[CURRENT-1]}" != -* ]]; then
+        return 0
+    fi
+    [[ -n "\$result" ]] && eval \$result
+}
+
+# compdef needs the completion system; start it unless the rc file already did.
+# -i skips insecure directories instead of asking about them at every shell start.
+(( \$+functions[compdef] )) || { autoload -Uz compinit && compinit -i; }
+compdef _fabricgym_completion fabricgym
+compdef _fabricgym_completion bin/fabricgym
+ZSH_COMP
+            ;;
+        *)
+            echo "Unsupported shell: $shell (supported: bash, zsh)" >&2
+            exit 1
+            ;;
+    esac
+    exit 0
+fi
+
+if [ $# -eq 0 ] && ! clone_is_installation; then
+    echo "This clone is not set up yet."
+    echo "Run: just init"
+    exit 1
+fi
+
+exec uv run --project "$DIR" fabricgym "$@"

@@ -1,0 +1,20 @@
+# A plugin with a setup component: shipped files, a question and an initialize step.
+[project]
+name = "fabricgym-fake-component"
+version = "1.0.0"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.entry-points."fabricgym.setup"]
+fabricgym-fake-component = "fgfake_component:COMPONENT"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["fgfake_component"]
+
+# What `fabricgym setup` copies into the workspace.
+[tool.hatch.build.targets.wheel.force-include]
+"_payload" = "fgfake_component/_payload"

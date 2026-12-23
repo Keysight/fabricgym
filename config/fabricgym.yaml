@@ -1,0 +1,58 @@
+# FabricGym Global Configuration
+#
+# This file contains project-wide defaults checked into git.
+# For user-specific settings, create: config/fabricgym.local.yaml
+#
+# Documentation: See README.md for configuration guide
+# Sample local config: config/fabricgym.local.yaml.example
+#
+# Settings precedence: CLI flags > fabricgym.local.yaml > fabricgym.yaml
+#
+# Config schema version (increment when adding new settings)
+config_version: 1
+
+telemetry:
+  prometheus_url: "http://localhost:9090"
+  scrape_interval_sec: 1
+  # Port overrides (uncomment and change if defaults conflict with local services)
+  # fabricgym_exporter_port: 9108
+
+  # Collector lifecycle. "managed" (default): fabricgym launches gnmic itself.
+  # "attached": attach to a pre-provisioned stack (telemetry/attached/README.md)
+  # — required inside docker-sonic-mgmt, where container creation is impossible.
+  # collector:
+  #   mode: attached
+  #   config_dir: /var/fabricgym/attached   # shared dir bind-mounted into the collector
+  #   container_name: fabricgym-gnmic
+  #   lifecycle: gated                      # gated | always-on
+  #   exporter_url: null                    # default http://localhost:9116/metrics
+
+results:
+  base_dir: "results"
+
+# Report generation. `default_report` is the report id `fabricgym run
+# --generate-report` renders; override per-run with `--report <id>`.
+# `fabricgym results generate` with no id lists every registered report.
+# There is no default: set `default_report` to an installed report id to
+# make `--generate-report` work without `--report`.
+# reporting:
+#   default_report: "<report id>"
+
+# Workload defaults (can override with CLI flags)
+workload_defaults:
+  message_sizes_mb: [256]
+  repetitions: 1
+  quiet: false
+  # Progress display mode for `fabricgym run`. One of:
+  #   auto - TTY → animated bar, pipe → one log line per event (default)
+  #   bar  - force animated bar
+  #   log  - force one log line per event
+  #   off  - silence progress entirely (-q/--quiet also forces off)
+  progress: auto
+
+# Containerlab container lifecycle behavior
+containerlab:
+  cleanup_after_run: true
+
+# Host definitions - add per-host SSH usernames in fabricgym.local.yaml
+hosts: {}

@@ -1,0 +1,5 @@
+# A physical-l2 lab with a traffic-generator chassis; its credential store and
+# the tgen plugin's settings are still to be written.
+fabric: tgen1
+topology: clos
+size: { spines: 1, leaves: 1, hosts_per_leaf: 2 }

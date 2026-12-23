@@ -1,0 +1,155 @@
+/* FabricGym's look: slate neutrals and an electric blue, the results
+   dashboard's lineage made for long reading. Light mode is a cool, faintly
+   tinted page with white surfaces (code, cards, the top bar) lifted off it
+   and navy headings; dark mode is slate. It sets md2html's page and
+   chart colours (each in md2html's four theme blocks: light by default,
+   dark when the reader's system asks, and either when data-theme says so)
+   and the type and treatments of generated pages. Where things sit is
+   layout.css's. Check it with `md2html --plugin docs/site/_style --style
+   "default, fabricgym" --check-style`. */
+
+:root {
+  color-scheme: light dark;
+  --bg: #f4f6f9; --fg: #161a21; --muted: #535d6c; --accent: #1a62c9;
+  --rule: #dde2e9; --code-bg: #ffffff; --ok: #1d7348; --warn: #a14d0a;
+  --series-1: #1a62c9; --series-2: #0a9a96;
+  --chart-grid: #e1e5eb; --chart-axis: #bec6d1;
+  --topbar-bg: #ffffff; --panel-bg: #eaf0fa; --head: #1a4080;
+  --chart-surface: #ffffff;
+  --chip-bg: #eef2f7; --chip-fg: #3d4654; --chip-line: #cfd6e0;
+  --banner-bg: #fcf0e1; --prose: #161a21; --strong: #05070a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12151b; --fg: #e6e9ef; --muted: #9aa4b4; --accent: #79aef5;
+    --rule: #2a303b; --code-bg: #1b2029; --ok: #6cc493; --warn: #f0a35c;
+    --series-1: #6a86f0; --series-2: #0a9a96;
+    --chart-grid: #222833; --chart-axis: #3a4352;
+    --topbar-bg: #12151b; --panel-bg: #1b2029; --head: #e6e9ef;
+    --chip-bg: #2c3342; --chip-fg: #e8ecf3; --chip-line: #5a6579;
+    --banner-bg: #2a2119; --prose: #cfd5de; --strong: #ffffff;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12151b; --fg: #e6e9ef; --muted: #9aa4b4; --accent: #79aef5;
+  --rule: #2a303b; --code-bg: #1b2029; --ok: #6cc493; --warn: #f0a35c;
+  --series-1: #6a86f0; --series-2: #0a9a96;
+  --chart-grid: #222833; --chart-axis: #3a4352;
+  --topbar-bg: #12151b; --panel-bg: #1b2029; --head: #e6e9ef;
+  --chip-bg: #2c3342; --chip-fg: #e8ecf3; --chip-line: #5a6579;
+  --banner-bg: #2a2119; --prose: #cfd5de; --strong: #ffffff;
+}
+:root[data-theme="light"] {
+  --bg: #f4f6f9; --fg: #161a21; --muted: #535d6c; --accent: #1a62c9;
+  --rule: #dde2e9; --code-bg: #ffffff; --ok: #1d7348; --warn: #a14d0a;
+  --series-1: #1a62c9; --series-2: #0a9a96;
+  --chart-grid: #e1e5eb; --chart-axis: #bec6d1;
+  --topbar-bg: #ffffff; --panel-bg: #eaf0fa; --head: #1a4080;
+  --chart-surface: #ffffff;
+  --chip-bg: #eef2f7; --chip-fg: #3d4654; --chip-line: #cfd6e0;
+  --banner-bg: #fcf0e1; --prose: #161a21; --strong: #05070a;
+}
+
+/* Type: the system's sans and mono until a shipped face is chosen. */
+body {
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+code, pre, kbd {
+  font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+main.md2html { --measure: 46rem; line-height: 1.6; color: var(--prose); }
+/* Bold is set apart by colour as well as weight. In dark mode the prose
+   sits a step below white so bold, in white, stands out from it. */
+main.md2html :is(strong, b) { color: var(--strong); }
+main.md2html h1, main.md2html h2, main.md2html h3 { letter-spacing: -0.015em; line-height: 1.25; }
+main.md2html h1 { font-size: 2.1rem; font-weight: 700; margin-top: 0.4rem; }
+main.md2html h2 {
+  font-size: 1.4rem; font-weight: 650; margin-top: 2.6rem;
+  padding-bottom: 0.3rem; border-bottom: 1px solid var(--rule);
+}
+main.md2html h3 { font-size: 1.1rem; font-weight: 650; }
+main.md2html :is(h1, h2, h3) { color: var(--head); }
+
+/* An object page's title is its name as code: big, not boxed. */
+main.md2html h1 > code, main.md2html h2 > code, main.md2html h3 > code {
+  background: none; padding: 0; border: 0; font-size: 0.95em; font-weight: 650;
+}
+
+/* A defs card is drawn in the code background, so a code chip on it shows
+   no box, only its side padding: a term's name sat in from its description,
+   and a description's code looked like stray spaces. A term's code sits
+   flush with the text under it; a description's code takes the page colour,
+   so it shows as a chip again. */
+.defs > dl > dt code { background: none; padding-inline: 0; }
+.defs > dl > dd code { background: var(--bg); }
+
+/* The top bar: the brand with its blue mark, over a blue rule. */
+.topbar { border-bottom: 2px solid var(--accent); }
+.topbar > p a, .topbar > p strong a { font-weight: 750; letter-spacing: -0.02em; color: var(--fg); }
+.topbar > p a::before {
+  content: ""; display: inline-block; width: 0.55em; height: 0.55em;
+  margin-right: 0.45em; border-radius: 2px; background: var(--accent); vertical-align: 0.08em;
+}
+
+/* The theme toggle as a switch: the button is the track and its icon span
+   the knob, which slides right in the dark theme. md2html's ☀/☾ glyph is
+   hidden and the knob carries a drawn sun or moon for the current theme;
+   the glyph alone read as a dot. */
+.md2html-theme-toggle {
+  display: inline-flex; align-items: center;
+  width: 2.6rem; height: 1.45rem; padding: 0 0.15rem;
+  border: 1px solid var(--rule); border-radius: 999px;
+  background: var(--chip-bg); vertical-align: middle;
+}
+.md2html-theme-icon {
+  display: grid; place-items: center;
+  width: 1.1rem; height: 1.1rem; border-radius: 50%;
+  background: var(--topbar-bg); box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+  color: var(--muted); font-size: 0; transition: transform 0.15s ease;
+}
+.md2html-theme-icon::before {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cg fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='2.75'/%3E%3Cpath d='M8 1.5V3M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.06 1.06M11.54 11.54l1.06 1.06M3.4 12.6l1.06-1.06M11.54 4.46l1.06-1.06'/%3E%3C/g%3E%3C/svg%3E");
+  content: ""; width: 0.8rem; height: 0.8rem; background: currentColor;
+  -webkit-mask: var(--icon) center / contain no-repeat;
+  mask: var(--icon) center / contain no-repeat;
+}
+.md2html-theme-toggle[aria-pressed="true"] .md2html-theme-icon { transform: translateX(1.15rem); }
+.md2html-theme-toggle[aria-pressed="true"] .md2html-theme-icon::before {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M13.5 9.6A5.75 5.75 0 0 1 6.4 2.5a5.75 5.75 0 1 0 7.1 7.1z' fill='black'/%3E%3C/svg%3E");
+}
+.md2html-theme-toggle:hover .md2html-theme-icon,
+.md2html-theme-toggle:focus-visible .md2html-theme-icon { color: var(--accent); }
+@media (prefers-reduced-motion: reduce) {
+  .md2html-theme-icon { transition: none; }
+}
+
+/* Chips: the generator's kind, stability and version badges. */
+.chip {
+  font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.72em; letter-spacing: 0.01em; padding: 0.05em 0.6em;
+  background: var(--chip-bg); color: var(--chip-fg); border-color: var(--chip-line);
+}
+/* Stability that needs noticing keeps the warning colour, on the chip's fill. */
+.chip.stability-experimental, .chip.stability-deprecated { color: var(--warn); border-color: currentColor; }
+/* A chip with a tip (md2html's, shown on hover or keyboard focus) says it has
+   one with a dashed border, as md2html adds only the help cursor. */
+.chip.md2html-tip-host { border-style: dashed; }
+
+/* The section sidebar as a card beside the page. */
+@media screen and (min-width: 62rem) {
+  body > .sidebar {
+    background: var(--panel-bg); border: 1px solid var(--rule);
+    border-radius: 8px; padding: 0.4rem 0.9rem;
+  }
+}
+
+/* A stat tile whose value is a link (a plugin page's counts, each linking to
+   its section) is a link as a whole: the value's link covers the tile. */
+.stats .stat:has(> dt > a:only-child) { position: relative; }
+.stats .stat > dt > a:only-child { color: inherit; text-decoration: none; }
+.stats .stat > dt > a:only-child::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.stats .stat:has(> dt > a:only-child):hover,
+.stats .stat:has(> dt > a:only-child:focus-visible) { border-color: var(--accent); }
+.stats .stat > dt > a:only-child:focus-visible { outline: none; }

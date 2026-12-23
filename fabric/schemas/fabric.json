@@ -1,0 +1,641 @@
+{
+  "$defs": {
+    "AddressingSpec": {
+      "additionalProperties": false,
+      "description": "The addressing PLAN (portable). Realization mode lives in the site file.",
+      "properties": {
+        "fabric_base": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "CIDR pool switch-to-switch (fabric) links are allocated from, e.g. '198.51.100.0/24'. Part of the portable design \u2014 it travels with the fabric so redeploying elsewhere reproduces the same L3 layout and results stay comparable.",
+          "title": "Fabric Base"
+        },
+        "host_base": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "CIDR pool leaf-to-host links are allocated from, e.g. '203.0.113.0/24'.",
+          "title": "Host Base"
+        },
+        "fabric_prefix": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Prefix length for allocated fabric (switch-to-switch) links, e.g. 31.",
+          "title": "Fabric Prefix"
+        },
+        "host_prefix": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Prefix length for allocated leaf-to-host links, e.g. 24.",
+          "title": "Host Prefix"
+        },
+        "links": {
+          "default": [],
+          "description": "Explicit per-link IP overrides (imported from clab or hand-authored), taking precedence over pool allocation for the listed endpoints.",
+          "items": {
+            "$ref": "#/$defs/LinkAddressSpec"
+          },
+          "title": "Links",
+          "type": "array"
+        }
+      },
+      "title": "AddressingSpec",
+      "type": "object"
+    },
+    "CounterPollConfig": {
+      "additionalProperties": false,
+      "description": "How often a switch refreshes its hardware counters, per counter group.\n\nAuthored in the `defaults:`/`roles:`/`nodes:` cascade for switch roles\nonly; tiers merge field-wise, so a `nodes:` entry can refine one group and\ninherit the rest. A group left unset keeps the device's own interval.\nIntervals are in milliseconds. The device's driver sets the bounds each\ngroup accepts; a fabric asking for more than the driver can honour is\nrefused at build.",
+      "properties": {
+        "port_ms": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Polling interval in milliseconds for the port counters.",
+          "title": "Port Ms"
+        },
+        "queue_watermark_ms": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Polling interval in milliseconds for the queue watermarks.",
+          "title": "Queue Watermark Ms"
+        },
+        "pg_watermark_ms": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Polling interval in milliseconds for the priority-group watermarks.",
+          "title": "Pg Watermark Ms"
+        }
+      },
+      "title": "CounterPollConfig",
+      "type": "object"
+    },
+    "ExplicitGraphSpec": {
+      "additionalProperties": false,
+      "description": "Hand-authored topology graph. Required when `topology: explicit`; the\nimport target and escape hatch for graphs the templates (clos/flat/\npoint_to_point/rail_optimized) can't express.",
+      "properties": {
+        "nodes": {
+          "description": "Every node in the fabric, by name.",
+          "items": {
+            "$ref": "#/$defs/ExplicitNodeSpec"
+          },
+          "title": "Nodes",
+          "type": "array"
+        },
+        "links": {
+          "description": "Every link in the fabric, referencing node names from `nodes:`. Each [node, port] pair may be used by at most one link.",
+          "items": {
+            "$ref": "#/$defs/ExplicitLinkSpec"
+          },
+          "title": "Links",
+          "type": "array"
+        }
+      },
+      "required": [
+        "nodes",
+        "links"
+      ],
+      "title": "ExplicitGraphSpec",
+      "type": "object"
+    },
+    "ExplicitLinkSpec": {
+      "additionalProperties": false,
+      "description": "One link in an explicit-graph fabric.",
+      "properties": {
+        "a": {
+          "description": "One link endpoint as [node name, port index].",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "title": "A",
+          "type": "array"
+        },
+        "b": {
+          "description": "The other link endpoint as [node name, port index].",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "title": "B",
+          "type": "array"
+        }
+      },
+      "required": [
+        "a",
+        "b"
+      ],
+      "title": "ExplicitLinkSpec",
+      "type": "object"
+    },
+    "ExplicitNodeSpec": {
+      "additionalProperties": false,
+      "description": "One node in an explicit-graph fabric (`topology: explicit`).",
+      "properties": {
+        "name": {
+          "description": "Node name, canonical everywhere downstream \u2014 used by site inventory, cables, and per-node overrides.",
+          "title": "Name",
+          "type": "string"
+        },
+        "role": {
+          "description": "Node role: one of the NodeRole values (super_spine, spine, leaf, rail, host).",
+          "title": "Role",
+          "type": "string"
+        },
+        "tier": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Explicit tier override for topology layout. Optional \u2014 derived from `role` when omitted (super_spine=2, spine=1, leaf/rail=0, host=-1).",
+          "title": "Tier"
+        }
+      },
+      "required": [
+        "name",
+        "role"
+      ],
+      "title": "ExplicitNodeSpec",
+      "type": "object"
+    },
+    "L2Config": {
+      "additionalProperties": false,
+      "description": "Fabric-owned L2 intent for a tier's switch nodes: one VLAN bridging\nthe node's bound links, optionally with an SVI gateway. Authored in the\n`defaults:`/`roles:`/`nodes:` cascade; tiers merge field-wise (VLAN\ntypically at `roles:`, `svi_ip` at `nodes:` \u2014 leaves can share a VLAN,\nnever an SVI address), so every field is optional per tier.\n``resolved()`` enforces completeness once the cascade collapses.",
+      "properties": {
+        "vlan": {
+          "anyOf": [
+            {
+              "maximum": 4094,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "VLAN id bridging the node's bound links.",
+          "title": "Vlan"
+        },
+        "member_links": {
+          "anyOf": [
+            {
+              "enum": [
+                "all",
+                "host",
+                "fabric"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Which bound links join the VLAN (default: all).",
+          "title": "Member Links"
+        },
+        "svi_ip": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional VLAN_INTERFACE gateway, CIDR (e.g. '192.0.2.1/24').",
+          "title": "Svi Ip"
+        },
+        "tagged": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Tag VLAN members (default: false).",
+          "title": "Tagged"
+        }
+      },
+      "title": "L2Config",
+      "type": "object"
+    },
+    "LinkAddressSpec": {
+      "additionalProperties": false,
+      "description": "Explicit per-link IPs (imported from clab or hand-authored).",
+      "properties": {
+        "a": {
+          "description": "One link endpoint as [node name, port index].",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "title": "A",
+          "type": "array"
+        },
+        "b": {
+          "description": "The other link endpoint as [node name, port index].",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "title": "B",
+          "type": "array"
+        },
+        "a_ip": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "CIDR address for endpoint `a`, e.g. '192.0.2.0/31'.",
+          "title": "A Ip"
+        },
+        "b_ip": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "CIDR address for endpoint `b`, e.g. '192.0.2.1/31'.",
+          "title": "B Ip"
+        }
+      },
+      "required": [
+        "a",
+        "b"
+      ],
+      "title": "LinkAddressSpec",
+      "type": "object"
+    },
+    "NodeConfigSpec": {
+      "additionalProperties": false,
+      "description": "Verbatim device config carried with the fabric (config-only fidelity).",
+      "properties": {
+        "mode": {
+          "default": "managed",
+          "description": "'managed' (default): fabricgym renders this node's config from profiles/templates as usual. 'verbatim': the blob at `source` is pushed as-is and no fabricgym routing/QoS templates are applied. Exclusive per node \u2014 a verbatim node gets no managed rendering.",
+          "enum": [
+            "managed",
+            "verbatim"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Path to the verbatim config blob, relative to the fabric file. Required when mode: verbatim.",
+          "title": "Source"
+        },
+        "nos": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "NOS the verbatim blob was authored for (e.g. 'sonic', 'frr'). `fabric build` fails loudly if this mismatches the target role's NOS instead of silently pushing an incompatible config.",
+          "title": "Nos"
+        }
+      },
+      "title": "NodeConfigSpec",
+      "type": "object"
+    },
+    "RoleConfig": {
+      "additionalProperties": false,
+      "description": "Per-tier or per-node role configuration. Used at three cascading\ntiers \u2014 `defaults:` (fabric-wide), `roles:` (per role, e.g. `spine:`),\nand `nodes:` (per node name) \u2014 each tier overriding the one below it.",
+      "properties": {
+        "nos": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Network OS for this tier, e.g. 'sonic', 'frr', 'nxos'. Combines with `role`/`presets` to auto-pick a shipped DeviceProfile. Mutually exclusive with `profile` (naming a profile directly).",
+          "title": "Nos"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "NOS version/image tag for this tier, e.g. '202012' for SONiC.",
+          "title": "Version"
+        },
+        "mtu": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Interface MTU in bytes applied to this tier's links.",
+          "title": "Mtu"
+        },
+        "presets": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Named config presets to layer onto the auto-picked profile, e.g. ['frr-bgp']. Mutually exclusive with `profile`. `routing:` is sugar for a single preset: `routing: X` == `presets: [X]`.",
+          "title": "Presets"
+        },
+        "routing": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Sugar for a single routing preset: `routing: X` is equivalent to `presets: [X]` (e.g. 'frr-bgp', 'bird-bgp').",
+          "title": "Routing"
+        },
+        "profile": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Name a DeviceProfile directly, skipping the auto-pick from nos/presets/routing. Mutually exclusive with `nos`/`presets`/`routing` at the same tier.",
+          "title": "Profile"
+        },
+        "l1_speed_mode": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Physical-layer speed mode override for this tier's interfaces.",
+          "title": "L1 Speed Mode"
+        },
+        "config": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NodeConfigSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Verbatim device config for config-only fidelity. Valid only at the `nodes:` tier (per-node) \u2014 rejected at the `defaults:`/`roles:` tiers."
+        },
+        "qos": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Named QoS profile, e.g. 'roce-lossless' \u2014 one of the values in QOS_VOCABULARY. Cascades across tiers like `nos`/`routing`. Recorded on the resolved BoundNode; deploy renders the matching switch QoS config (SONiC). Also the value a future experiment `requires:` block will check against. 'roce-lossless' enables PFC on priorities 3 and 4 and relies on the switch's DSCP-to-traffic-class map sending DSCP 3 and 4 to traffic classes 3 and 4, as SONiC's default AZURE map does, so mark RoCE traffic DSCP 3 or 4. Where any other DSCP value lands is not standard: it depends on the platform's QoS template, so such traffic is not lossless and may share a class with other traffic. Read a switch's maps with `sonic-cfggen -d --var-json DSCP_TO_TC_MAP`, and which map and PFC priorities each port uses with `sonic-cfggen -d --var-json PORT_QOS_MAP`.",
+          "title": "Qos"
+        },
+        "l2": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/L2Config"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Fabric-owned L2 intent (vlan/member_links/tagged/svi_ip) for this tier's switch nodes. Cascades field-wise like other RoleConfig fields; `svi_ip` belongs at the `nodes:` tier."
+        },
+        "counter_poll": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CounterPollConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How often this tier's switches refresh their hardware counters (`port_ms`, `queue_watermark_ms`, `pg_watermark_ms`, in milliseconds). Switch roles only: `roles.host` and host nodes refuse it, and a `defaults:` block reaches switches alone. Cascades field-wise like `l2`. The device's driver must support it and accept the interval, or `fabric build` refuses."
+        }
+      },
+      "title": "RoleConfig",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The portable fabric definition \u2014 WHAT to build: topology shape, size,\nper-role NOS/routing/QoS, and the addressing plan. Deliberately excludes\n`where:`, FQDNs, cables, chassis, credentials, gNMI endpoints, and mgmt\naddressing \u2014 those are per-site plumbing and live in SiteSpec.",
+  "properties": {
+    "fabric": {
+      "description": "Fabric name; must match the file stem.",
+      "title": "Fabric",
+      "type": "string"
+    },
+    "topology": {
+      "description": "Topology template name: 'clos', 'flat', 'point_to_point', 'rail_optimized', or 'explicit' (hand-authored graph via `graph:`).",
+      "title": "Topology",
+      "type": "string"
+    },
+    "size": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "default": {},
+      "description": "Template parameters, keyed by name \u2014 e.g. for 'clos': spines, leaves, hosts_per_leaf, super_spines. Valid keys depend on `topology`; must be empty for `topology: explicit`.",
+      "title": "Size",
+      "type": "object"
+    },
+    "defaults": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RoleConfig"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Fabric-wide role config, the lowest-priority cascade tier."
+    },
+    "roles": {
+      "additionalProperties": {
+        "$ref": "#/$defs/RoleConfig"
+      },
+      "default": {},
+      "description": "Per-role config overrides, keyed by role name (e.g. 'spine', 'leaf'). Overrides `defaults:` for all nodes of that role.",
+      "title": "Roles",
+      "type": "object"
+    },
+    "nodes": {
+      "additionalProperties": {
+        "$ref": "#/$defs/RoleConfig"
+      },
+      "default": {},
+      "description": "Per-node config overrides, keyed by fabric node name (e.g. 'leaf2'). Highest-priority cascade tier; the only tier where `config:` (verbatim device config) is allowed.",
+      "title": "Nodes",
+      "type": "object"
+    },
+    "addressing": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AddressingSpec"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The portable L3 addressing plan (pool bases/prefixes or explicit per-link IPs)."
+    },
+    "graph": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ExplicitGraphSpec"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Hand-authored topology graph. Required when topology: explicit; must be absent otherwise."
+    }
+  },
+  "required": [
+    "fabric",
+    "topology"
+  ],
+  "title": "FabricSpec",
+  "type": "object"
+}

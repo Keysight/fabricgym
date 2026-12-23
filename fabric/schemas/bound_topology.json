@@ -1,0 +1,762 @@
+{
+  "$defs": {
+    "BoundInterface": {
+      "description": "One physical interface on a `BoundNode`: port index, peer, and (if addressed) IP/prefix.\n\nThe builder creates one per link end, so a node has exactly as many\ninterfaces as it has links. The deployed counterpart is\n[DeployedInterface][], which adds the peer's address.",
+      "properties": {
+        "name": {
+          "description": "NOS interface name (e.g. 'Ethernet0', 'eth1'), from the inventory match on physical platforms, else from the profile's `nos_interface_naming` applied to `port_index`.",
+          "title": "Name",
+          "type": "string"
+        },
+        "port_index": {
+          "description": "1-based logical port number the topology template assigned to this link end; `name` is derived from it.",
+          "title": "Port Index",
+          "type": "integer"
+        },
+        "peer": {
+          "description": "Name of the node at the other end of the link.",
+          "title": "Peer",
+          "type": "string"
+        },
+        "peer_port": {
+          "description": "NOS interface name of the peer's end of the link.",
+          "title": "Peer Port",
+          "type": "string"
+        },
+        "ip": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Interface IP address without prefix (e.g. '192.0.2.1'), set when the platform allocates addresses or `addressing.links` declares one. None means L3 on this interface is not managed by fabricgym.",
+          "title": "Ip"
+        },
+        "prefix_len": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Prefix length for `ip` (e.g. 31). Set together with `ip`, else None.",
+          "title": "Prefix Len"
+        },
+        "l1_speed_mode": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "L1 speed mode for the port, passed through to the deployed interface for consumers that program it. Inventory-node value, else the profile default, else None (leave the port's speed alone).",
+          "title": "L1 Speed Mode"
+        }
+      },
+      "required": [
+        "name",
+        "port_index",
+        "peer",
+        "peer_port"
+      ],
+      "title": "BoundInterface",
+      "type": "object"
+    },
+    "BoundLink": {
+      "description": "One cabled link between two `BoundNode` ports in a `BoundTopology`.\n\nPorts are NOS interface names, so a link can be checked directly against\nthe LLDP neighbors a switch reports.",
+      "properties": {
+        "src_node": {
+          "description": "Node at the template's source end of the link.",
+          "title": "Src Node",
+          "type": "string"
+        },
+        "src_port": {
+          "description": "NOS interface name on `src_node`.",
+          "title": "Src Port",
+          "type": "string"
+        },
+        "dst_node": {
+          "description": "Node at the template's destination end of the link.",
+          "title": "Dst Node",
+          "type": "string"
+        },
+        "dst_port": {
+          "description": "NOS interface name on `dst_node`.",
+          "title": "Dst Port",
+          "type": "string"
+        }
+      },
+      "required": [
+        "src_node",
+        "src_port",
+        "dst_node",
+        "dst_port"
+      ],
+      "title": "BoundLink",
+      "type": "object"
+    },
+    "BoundNode": {
+      "description": "One device in a `BoundTopology`: role, tier, profile, NOS version, interfaces, and config.\n\nA bound node is the template's logical node with a device profile, a\nresolved config and (on physical platforms) a real device attached. The\ndeploy step reads everything it pushes from here; [DeployedNode][] is\nwhat it records afterwards.",
+      "properties": {
+        "name": {
+          "description": "Fabric node name from the topology template (e.g. 'spine1', 'host3'); the key every other file uses to refer to this node.",
+          "title": "Name",
+          "type": "string"
+        },
+        "role": {
+          "$ref": "#/$defs/NodeRole",
+          "description": "Role the template gave this node."
+        },
+        "tier": {
+          "description": "Layer in the template's hierarchy: -1 for hosts under switches, 0 for leaf/rail/flat switches, 1 for spines, 2 for super-spines. Point-to-point hosts are tier 0.",
+          "title": "Tier",
+          "type": "integer"
+        },
+        "group": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "For hosts, the switch they hang off (e.g. 'leaf1'); hosts in one group share a leaf. None for switches and for rail-optimized hosts, which reach every rail.",
+          "title": "Group"
+        },
+        "profile": {
+          "description": "Name of the device profile this node was built from.",
+          "title": "Profile",
+          "type": "string"
+        },
+        "kind": {
+          "description": "Device kind that selects the NOS adapter and platform mapping, e.g. 'sonic', 'linux' or 'ixos'. The inventory's kind wins over the profile's on physical platforms.",
+          "title": "Kind",
+          "type": "string"
+        },
+        "nos_version": {
+          "description": "NOS version the profile targets. Physical deploys compare it to the version the device reports (SONiC: substring match; Linux: not checked).",
+          "title": "Nos Version",
+          "type": "string"
+        },
+        "interfaces": {
+          "description": "The node's interfaces, one per link end, in template link order.",
+          "items": {
+            "$ref": "#/$defs/BoundInterface"
+          },
+          "title": "Interfaces",
+          "type": "array"
+        },
+        "global_config": {
+          "default": [],
+          "description": "Node-wide commands from the profile's `global_config`, with build-time variables filled in; deploy-time variables are resolved at deploy.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Global Config",
+          "type": "array"
+        },
+        "interface_config": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "default": {},
+          "description": "Per-interface commands keyed by interface name, from the profile's `fabric_link_config` or `host_link_config` (host-facing links). Interfaces with no commands are absent.",
+          "title": "Interface Config",
+          "type": "object"
+        },
+        "routing": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Routing preset names from the profile (e.g. ['frr-bgp']). A name containing 'bgp' makes the node need `bgp_asn` and `router_id`. A single string is accepted and wrapped in a list.",
+          "title": "Routing"
+        },
+        "startup_config_template": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The profile's `startup_config` with `{node_name}` and the merged defaults filled in, for kinds whose platform pushes a startup config. None when the profile has none.",
+          "title": "Startup Config Template"
+        },
+        "config_mode": {
+          "default": "managed",
+          "description": "'managed': fabricgym renders the node's config from the profile. 'verbatim': the node boots from the file at `config_source` unchanged (containerlab renders it as the startup config; physical deploys refuse it).",
+          "title": "Config Mode",
+          "type": "string"
+        },
+        "config_source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Absolute path of the verbatim config file when `config_mode` is 'verbatim'; None otherwise.",
+          "title": "Config Source"
+        },
+        "telemetry": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Telemetry sources expected from this node, resolved at build from its kind mapping; [] when its kind is declared `none`; absent on files built before declarations existed.",
+          "title": "Telemetry"
+        },
+        "defaults": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "default": {},
+          "description": "Config variables for this node: the profile's defaults overlaid with the fabric's defaults/roles/nodes values (e.g. `mtu`, `qos_speed_mbps`). Fills command templates and desired state.",
+          "title": "Defaults",
+          "type": "object"
+        },
+        "credential_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Name of the credential in the topology's credential store used to SSH to this device. Set from the inventory on physical platforms; None elsewhere.",
+          "title": "Credential Ref"
+        },
+        "host": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Hostname, FQDN or IP of the real device, from the inventory. Its first DNS label is the identity drift checks compare the device's reported hostname to (an IP skips that check). None on virtual platforms.",
+          "title": "Host"
+        },
+        "control_address": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Address to dial for SSH and gNMI when it differs from `host` (the no-DNS form). When None, `host` is dialed.",
+          "title": "Control Address"
+        },
+        "lldp_advisory": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "From the profile: when true, LLDP drift on links toward this node is a warning instead of a deploy failure (emulator chassis ports whose LLDP is valid only after a workload session starts).",
+          "title": "Lldp Advisory"
+        },
+        "vrf": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Linux VRF that commands on this host run in, from the inventory's `vrf_per_interface` for the matched NIC. Hosts only; None for switches.",
+          "title": "Vrf"
+        },
+        "bgp_asn": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "BGP AS number. Allocated as a base (65001, or the routing template's `asn_base`) plus the node's index in name order when addresses are allocated; read from the device by `fabric adopt`. None when not routed.",
+          "title": "Bgp Asn"
+        },
+        "router_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "BGP router ID. The node's fabric IP when addresses are allocated; read from the device by `fabric adopt`. None when not routed.",
+          "title": "Router Id"
+        },
+        "gnmi": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GnmiConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How to reach this device's gNMI server, from the site. None means telemetry uses the kind's default port with no TLS."
+        },
+        "qos": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Named QoS profile from the fabric spec (e.g. 'roce-lossless'). Deploy renders the matching switch QoS config on SONiC nodes; None means QoS is not managed.",
+          "title": "Qos"
+        },
+        "convergence": {
+          "default": "permissive",
+          "description": "What the deploy contract covers on this node, from the site (node override, then site level). 'permissive': only spec-declared objects are enforced. 'strict': the whole config is attested against the deploy baseline (SONiC).",
+          "enum": [
+            "strict",
+            "permissive"
+          ],
+          "title": "Convergence",
+          "type": "string"
+        },
+        "initial_config": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Absolute path (stamped from the site file's relative `initial_config:`) to the native config this node's first deploy uses as its baseline; ignored on later deploys.",
+          "title": "Initial Config"
+        },
+        "l2": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/L2Config"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The fabric's L2 intent for this node (VLAN, members, optional SVI). None means L2 is not managed."
+        },
+        "counter_poll": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CounterPollConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The fabric's counter polling intervals for this switch. None means polling is left as the device has it."
+        }
+      },
+      "required": [
+        "name",
+        "role",
+        "tier",
+        "profile",
+        "kind",
+        "nos_version",
+        "interfaces"
+      ],
+      "title": "BoundNode",
+      "type": "object"
+    },
+    "CounterPollConfig": {
+      "additionalProperties": false,
+      "description": "How often a switch refreshes its hardware counters, per counter group.\n\nAuthored in the `defaults:`/`roles:`/`nodes:` cascade for switch roles\nonly; tiers merge field-wise, so a `nodes:` entry can refine one group and\ninherit the rest. A group left unset keeps the device's own interval.\nIntervals are in milliseconds. The device's driver sets the bounds each\ngroup accepts; a fabric asking for more than the driver can honour is\nrefused at build.",
+      "properties": {
+        "port_ms": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Polling interval in milliseconds for the port counters.",
+          "title": "Port Ms"
+        },
+        "queue_watermark_ms": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Polling interval in milliseconds for the queue watermarks.",
+          "title": "Queue Watermark Ms"
+        },
+        "pg_watermark_ms": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Polling interval in milliseconds for the priority-group watermarks.",
+          "title": "Pg Watermark Ms"
+        }
+      },
+      "title": "CounterPollConfig",
+      "type": "object"
+    },
+    "GnmiConfig": {
+      "additionalProperties": false,
+      "description": "Per-device gNMI **connection** config (port, TLS mode, credential ref) threaded through `BoundNode.gnmi` / `DeployedNode.gnmi`. Distinct from `telemetry.GnmicCollectorConfig`, which is the collector's own typed config covering *all* targets at once.\n\nThe collector dials `DeployedNode.control_address` on `port`. A node with\nno `gnmi` falls back to its kind's default port over plaintext. The two\nmTLS modes need `credential_ref`; unknown keys are rejected so a typo\nfails at load.",
+      "properties": {
+        "port": {
+          "description": "TCP port of the device's gNMI server.",
+          "title": "Port",
+          "type": "integer"
+        },
+        "tls_mode": {
+          "$ref": "#/$defs/GnmiTlsMode",
+          "default": "insecure",
+          "description": "Transport security for the connection; defaults to plaintext."
+        },
+        "credential_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Name of a gnmi_mtls credential in the credential store holding the client certificate and key. Required for the mTLS modes; ignored otherwise.",
+          "title": "Credential Ref"
+        }
+      },
+      "required": [
+        "port"
+      ],
+      "title": "GnmiConfig",
+      "type": "object"
+    },
+    "GnmiTlsMode": {
+      "description": "TLS mode for a gNMI connection: insecure, skip-verify, mtls-skip-verify, or mtls-verify.",
+      "enum": [
+        "insecure",
+        "skip-verify",
+        "mtls-skip-verify",
+        "mtls-verify"
+      ],
+      "title": "GnmiTlsMode",
+      "type": "string"
+    },
+    "L2Config": {
+      "additionalProperties": false,
+      "description": "Fabric-owned L2 intent for a tier's switch nodes: one VLAN bridging\nthe node's bound links, optionally with an SVI gateway. Authored in the\n`defaults:`/`roles:`/`nodes:` cascade; tiers merge field-wise (VLAN\ntypically at `roles:`, `svi_ip` at `nodes:` \u2014 leaves can share a VLAN,\nnever an SVI address), so every field is optional per tier.\n``resolved()`` enforces completeness once the cascade collapses.",
+      "properties": {
+        "vlan": {
+          "anyOf": [
+            {
+              "maximum": 4094,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "VLAN id bridging the node's bound links.",
+          "title": "Vlan"
+        },
+        "member_links": {
+          "anyOf": [
+            {
+              "enum": [
+                "all",
+                "host",
+                "fabric"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Which bound links join the VLAN (default: all).",
+          "title": "Member Links"
+        },
+        "svi_ip": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional VLAN_INTERFACE gateway, CIDR (e.g. '192.0.2.1/24').",
+          "title": "Svi Ip"
+        },
+        "tagged": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Tag VLAN members (default: false).",
+          "title": "Tagged"
+        }
+      },
+      "title": "L2Config",
+      "type": "object"
+    },
+    "NodeRole": {
+      "description": "Role of a node in the topology graph: super_spine, spine, leaf, rail, or host.",
+      "enum": [
+        "super_spine",
+        "spine",
+        "leaf",
+        "rail",
+        "host"
+      ],
+      "title": "NodeRole",
+      "type": "string"
+    }
+  },
+  "description": "The design-time topology bound to a site: nodes, links, and a content hash used to detect stale deployed/bound pairs.\n\n`fabricgym fabric build` writes it under `fabric/bound/`, from a fabric\nspec and a site. It is the input to deploy, which turns it into a\n[DeployedTopology][], and to the drift checks\n([verify_drift][fabricgym.fabric.verify_drift]). Harnesses that drive\ntheir own devices can also build one in memory and pass it to\n[node_executors][fabricgym.fabric.node_executors].",
+  "properties": {
+    "file_kind": {
+      "default": "bound_topology",
+      "description": "File-type marker for YAML tooling; always 'bound_topology'.",
+      "title": "File Kind",
+      "type": "string"
+    },
+    "name": {
+      "description": "Topology name: the fabric name. The bound file is named `<name>@<site>.yaml` for any site but `local`.",
+      "title": "Name",
+      "type": "string"
+    },
+    "template": {
+      "description": "Registry name of the topology template the fabric spec's `topology:` named (e.g. 'clos', 'point_to_point'). Informational.",
+      "title": "Template",
+      "type": "string"
+    },
+    "params": {
+      "additionalProperties": true,
+      "description": "Size parameters the template was expanded with (e.g. spines, leaves).",
+      "title": "Params",
+      "type": "object"
+    },
+    "platform": {
+      "description": "Platform the topology targets: a platform file name, e.g. 'containerlab', 'physical', 'physical-l2' or 'nic-host'. Its `deployer:` selects the deployer.",
+      "title": "Platform",
+      "type": "string"
+    },
+    "binding": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Label of the role-binding file used by the multi-file build path; None when built from a fabric spec.",
+      "title": "Binding"
+    },
+    "credentials": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Credentials-file label from the site, resolved against `fabric/credentials/`. Deploy copies it into the deployed topology so `run` finds the store.",
+      "title": "Credentials"
+    },
+    "site": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Name of the site this topology was built for; None for the built-in `local` site.",
+      "title": "Site"
+    },
+    "plugins": {
+      "additionalProperties": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "default": {},
+      "description": "The site's per-plugin settings, copied verbatim. Deploy carries them into the deployed topology, where a methodology reads them through the target.",
+      "title": "Plugins",
+      "type": "object"
+    },
+    "site_dir": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Absolute directory of the site file this was built from; relative paths in `plugins` resolve against it. None when the site was not loaded from a file.",
+      "title": "Site Dir"
+    },
+    "ssh_host": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The site's `ssh_host`: the one host a deployer that needs it (such as `nic-host`) SSHes into. `fabric deploy --ssh-host` overrides it.",
+      "title": "Ssh Host"
+    },
+    "addressing_source": {
+      "anyOf": [
+        {
+          "enum": [
+            "allocate",
+            "adopt",
+            "none"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The site's `addressing.mode`, when it set one: the addressing source this topology was built with, which deploy, drift and lint use in place of the platform file's `addressing.source`. None means the platform's `source` applies.",
+      "title": "Addressing Source"
+    },
+    "nodes": {
+      "description": "Every node in the topology, hosts included.",
+      "items": {
+        "$ref": "#/$defs/BoundNode"
+      },
+      "title": "Nodes",
+      "type": "array"
+    },
+    "links": {
+      "description": "Every cabled link in the topology.",
+      "items": {
+        "$ref": "#/$defs/BoundLink"
+      },
+      "title": "Links",
+      "type": "array"
+    }
+  },
+  "required": [
+    "name",
+    "template",
+    "params",
+    "platform",
+    "nodes",
+    "links"
+  ],
+  "title": "BoundTopology",
+  "type": "object"
+}

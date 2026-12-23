@@ -1,0 +1,2 @@
+[fabricgym.roles]
+missing = fixture_plugin:NO_SUCH_ATTRIBUTE

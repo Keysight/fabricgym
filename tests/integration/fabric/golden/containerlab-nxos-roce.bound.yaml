@@ -1,0 +1,162 @@
+file_kind: bound_topology
+name: containerlab-nxos-roce
+template: clos
+params:
+  spines: 1
+  leaves: 1
+  hosts_per_leaf: 2
+platform: containerlab
+nodes:
+- name: spine1
+  role: spine
+  tier: 1
+  profile: nxos-spine-roce
+  kind: nxos-9500v
+  nos_version: 10.5.5.M
+  interfaces:
+  - name: Ethernet1/1
+    port_index: 1
+    peer: leaf1
+    peer_port: Ethernet1/1
+    ip: 10.0.0.0
+    prefix_len: 31
+  global_config:
+  - hostname spine1
+  interface_config:
+    Ethernet1/1:
+    - interface Ethernet1/1
+    - '  no switchport'
+    - '  ip address {ip}/{prefix_len}'
+    - '  mtu 9216'
+    - '  no shutdown'
+  routing:
+  - nxos-rocev2-qos
+  - nxos-bgp
+  config_mode: managed
+  telemetry: []
+  defaults:
+    mtu: 9216
+  bgp_asn: 65004
+  router_id: 10.0.0.0
+  convergence: permissive
+- name: leaf1
+  role: leaf
+  tier: 0
+  profile: nxos-leaf-roce
+  kind: nxos-9300v
+  nos_version: 10.5.5.M
+  interfaces:
+  - name: Ethernet1/1
+    port_index: 1
+    peer: spine1
+    peer_port: Ethernet1/1
+    ip: 10.0.0.1
+    prefix_len: 31
+  - name: Ethernet1/2
+    port_index: 2
+    peer: host1
+    peer_port: eth1
+    ip: 10.1.0.0
+    prefix_len: 31
+  - name: Ethernet1/3
+    port_index: 3
+    peer: host2
+    peer_port: eth1
+    ip: 10.1.0.2
+    prefix_len: 31
+  global_config:
+  - hostname leaf1
+  interface_config:
+    Ethernet1/1:
+    - interface Ethernet1/1
+    - '  no switchport'
+    - '  ip address {ip}/{prefix_len}'
+    - '  mtu 9216'
+    - '  no shutdown'
+    Ethernet1/2:
+    - interface Ethernet1/2
+    - '  no switchport'
+    - '  ip address {ip}/{prefix_len}'
+    - '  mtu 9216'
+    - '  no shutdown'
+    Ethernet1/3:
+    - interface Ethernet1/3
+    - '  no switchport'
+    - '  ip address {ip}/{prefix_len}'
+    - '  mtu 9216'
+    - '  no shutdown'
+  routing:
+  - nxos-rocev2-qos
+  - nxos-bgp
+  config_mode: managed
+  telemetry: []
+  defaults:
+    mtu: 9216
+  bgp_asn: 65003
+  router_id: 10.0.0.1
+  convergence: permissive
+- name: host1
+  role: host
+  tier: -1
+  group: leaf1
+  profile: netshoot-host
+  kind: linux
+  nos_version: latest
+  interfaces:
+  - name: eth1
+    port_index: 1
+    peer: leaf1
+    peer_port: Ethernet1/2
+    ip: 10.1.0.1
+    prefix_len: 31
+  global_config: []
+  interface_config:
+    eth1:
+    - ip addr add {ip}/{prefix_len} dev eth1
+    - ip route del default
+    - ip route add default via {peer_ip}
+  config_mode: managed
+  telemetry:
+  - netdev
+  defaults:
+    mtu: 1500
+  convergence: permissive
+- name: host2
+  role: host
+  tier: -1
+  group: leaf1
+  profile: netshoot-host
+  kind: linux
+  nos_version: latest
+  interfaces:
+  - name: eth1
+    port_index: 1
+    peer: leaf1
+    peer_port: Ethernet1/3
+    ip: 10.1.0.3
+    prefix_len: 31
+  global_config: []
+  interface_config:
+    eth1:
+    - ip addr add {ip}/{prefix_len} dev eth1
+    - ip route del default
+    - ip route add default via {peer_ip}
+  config_mode: managed
+  telemetry:
+  - netdev
+  defaults:
+    mtu: 1500
+  convergence: permissive
+links:
+- src_node: spine1
+  src_port: Ethernet1/1
+  dst_node: leaf1
+  dst_port: Ethernet1/1
+- src_node: leaf1
+  src_port: Ethernet1/2
+  dst_node: host1
+  dst_port: eth1
+- src_node: leaf1
+  src_port: Ethernet1/3
+  dst_node: host2
+  dst_port: eth1

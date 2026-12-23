@@ -1,0 +1,29 @@
+# Contract fixture — pinned by tests/integration/fabric; edits require
+# FABRICGYM_UPDATE_GOLDEN=1 golden regen + review. Pairs with
+# fabric/examples/physical-sonic-frr.yaml. Inventory keys bind positionally
+# in tier order: spines -> spine1, spine2; leaves -> leaf1, leaf2 (D7).
+site: example-lab
+where: physical
+inventory:
+  credentials: sonic-admin
+  spines: [spine-a.example.com, spine-b.example.com]
+  leaves: [leaf-a.example.com, leaf-b.example.com]
+  cables:
+    - { a: [spine1, Ethernet96],  b: [leaf2, Ethernet96] }
+    - { a: [spine1, Ethernet100], b: [leaf2, Ethernet100] }
+    - { a: [spine1, Ethernet104], b: [leaf2, Ethernet104] }
+    - { a: [spine1, Ethernet108], b: [leaf2, Ethernet108] }
+    - { a: [spine1, Ethernet112], b: [leaf1, Ethernet112] }
+    - { a: [spine1, Ethernet116], b: [leaf1, Ethernet116] }
+    - { a: [spine1, Ethernet120], b: [leaf1, Ethernet120] }
+    - { a: [spine1, Ethernet124], b: [leaf1, Ethernet124] }
+    - { a: [spine2, Ethernet96],  b: [leaf1, Ethernet96] }
+    - { a: [spine2, Ethernet100], b: [leaf1, Ethernet100] }
+    - { a: [spine2, Ethernet104], b: [leaf1, Ethernet104] }
+    - { a: [spine2, Ethernet108], b: [leaf1, Ethernet108] }
+    - { a: [spine2, Ethernet112], b: [leaf2, Ethernet112] }
+    - { a: [spine2, Ethernet116], b: [leaf2, Ethernet116] }
+    - { a: [spine2, Ethernet120], b: [leaf2, Ethernet120] }
+    - { a: [spine2, Ethernet124], b: [leaf2, Ethernet124] }
+nodes:
+  leaf2: { gnmi: { port: 8080, tls_mode: mtls-verify, credential_ref: leaf-b-gnmi } }

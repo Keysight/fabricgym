@@ -1,0 +1,123 @@
+{
+  "$defs": {
+    "HostForwardConfig": {
+      "description": "Port forward configuration for a host.",
+      "properties": {
+        "services": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          ],
+          "default": "all",
+          "description": "Services to forward: 'all' or list of service names",
+          "title": "Services"
+        },
+        "offset": {
+          "default": 0,
+          "description": "Port offset to apply to all services",
+          "minimum": 0,
+          "title": "Offset",
+          "type": "integer"
+        },
+        "auto_detected": {
+          "default": false,
+          "description": "Whether this host was auto-detected (e.g., DevPod)",
+          "title": "Auto Detected",
+          "type": "boolean"
+        }
+      },
+      "title": "HostForwardConfig",
+      "type": "object"
+    },
+    "ServiceOverride": {
+      "description": "Override specific service ports for a host.",
+      "properties": {
+        "local": {
+          "maximum": 65535,
+          "minimum": 1024,
+          "title": "Local",
+          "type": "integer"
+        },
+        "remote": {
+          "maximum": 65535,
+          "minimum": 1,
+          "title": "Remote",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "local",
+        "remote"
+      ],
+      "title": "ServiceOverride",
+      "type": "object"
+    },
+    "ServiceTemplate": {
+      "description": "Service port mapping template.",
+      "properties": {
+        "local": {
+          "description": "Local port",
+          "maximum": 65535,
+          "minimum": 1024,
+          "title": "Local",
+          "type": "integer"
+        },
+        "remote": {
+          "description": "Remote port",
+          "maximum": 65535,
+          "minimum": 1,
+          "title": "Remote",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "local",
+        "remote"
+      ],
+      "title": "ServiceTemplate",
+      "type": "object"
+    }
+  },
+  "description": "Complete port forward configuration.\n\nAn empty file means all defaults.",
+  "properties": {
+    "services": {
+      "additionalProperties": {
+        "$ref": "#/$defs/ServiceTemplate"
+      },
+      "description": "Service port templates",
+      "title": "Services",
+      "type": "object"
+    },
+    "hosts": {
+      "additionalProperties": {
+        "$ref": "#/$defs/HostForwardConfig"
+      },
+      "description": "Per-host forwarding configuration",
+      "title": "Hosts",
+      "type": "object"
+    },
+    "overrides": {
+      "additionalProperties": {
+        "additionalProperties": {
+          "$ref": "#/$defs/ServiceOverride"
+        },
+        "type": "object"
+      },
+      "description": "Explicit port overrides: {hostname: {service: override}}",
+      "title": "Overrides",
+      "type": "object"
+    }
+  },
+  "title": "PortForwardConfig",
+  "type": [
+    "object",
+    "null"
+  ]
+}

@@ -1,0 +1,8 @@
+# Contract fixture — pinned by tests/integration/fabric; edits require
+# FABRICGYM_UPDATE_GOLDEN=1 golden regen + review.
+fabric: flat-linux
+topology: flat
+size: { switches: 2, hosts_per_switch: 2 }
+roles:
+  leaf:  { nos: linux, routing: none }
+  host:  { nos: linux }

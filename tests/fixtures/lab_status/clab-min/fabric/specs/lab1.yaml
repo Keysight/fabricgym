@@ -1,0 +1,6 @@
+# A containerlab lab: one spec, built on the built-in local site.
+fabric: lab1
+topology: point_to_point
+size: { hosts: 2 }
+roles:
+  host: { nos: linux }

@@ -1,0 +1,106 @@
+# The install tier (tests/install): builds the wheels from the checkout and
+# installs them into empty containers, then walks through setup as a person
+# would (docs/site/contributing/testing.md#install).
+#
+# Like clab.yml it is a NON-required check (leave it out of branch
+# protection): it takes minutes, needs Docker and registry egress, and has
+# not run on a hosted runner yet. It runs on pull requests that touch files
+# that can affect it, on pushes to main, nightly as an environment-rot
+# canary, and on demand.
+#
+# What the tier needs (tests/install/conftest.py, tests/install/Dockerfile):
+#   - a Docker daemon the job user can reach, to build the test image and run
+#     unprivileged containers with bind mounts of temporary directories;
+#   - registry egress for the python:3.13-slim base image, Debian packages
+#     and PyPI (the image build, and the wheelhouse download, which then lets
+#     each test install with no network).
+#
+# A GitHub-hosted ubuntu-24.04 runner provides all of the above, with the
+# runner user in the docker group: the tier passes there (Keysight/fabricgym-rc
+# run 47966480191, 2026-12-08). It also runs against Docker Desktop on macOS.
+name: install
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "fabricgym/**"
+      - "tests/install/**"
+      - "tests/conftest.py"
+      - "fabric/**"
+      - "config/**"
+      - "bin/**"
+      - "justfile"
+      - "pyproject.toml"
+      - "uv.lock"
+      - "pytest.ini"
+      - ".github/workflows/install.yml"
+      - ".github/actions/setup/**"
+  pull_request:
+    paths:
+      - "fabricgym/**"
+      - "tests/install/**"
+      - "tests/conftest.py"
+      - "fabric/**"
+      - "config/**"
+      - "bin/**"
+      - "justfile"
+      - "pyproject.toml"
+      - "uv.lock"
+      - "pytest.ini"
+      - ".github/workflows/install.yml"
+      - ".github/actions/setup/**"
+  # GitHub runs schedules only from the default branch, and disables them
+  # after 60 days without repository activity.
+  schedule:
+    - cron: "41 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # As in ci.yml: a skip off the allow-list in tests/_skip_gate.py fails.
+  FABRICGYM_TEST_FORBID_SKIPS: "1"
+
+concurrency:
+  group: install-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  install:
+    name: test:install
+    runs-on: ubuntu-24.04
+    # A full run takes 11 to 13 minutes locally; a cold runner also builds
+    # the image and downloads the wheelhouse.
+    # A cold hosted runner takes ~25 min (RC run 47966480191: route 1 ~20 min).
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      # The host side only builds wheels and drives Docker; the sql extra is
+      # not needed.
+      - uses: ./.github/actions/setup
+        with:
+          sync-args: "--locked --group dev --extra analysis"
+
+      - name: Docker reachable
+        run: docker info >/dev/null && docker version --format '{{.Server.Version}}'
+
+      # The test containers' user (uid 1000, tests/install/Dockerfile) reads the
+      # wheels and snapshot the runner user (uid 1001) writes under the pytest
+      # temp root: both are created world-readable (RC run 47966480191).
+      - name: just ci-test-install
+        run: just ci-test-install
+
+      - name: Leftover containers on failure
+        if: failure()
+        run: docker ps -a --filter label=fabricgym-install-test
+
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: junit-install
+          path: junit-install.xml
+          retention-days: 30
+          if-no-files-found: ignore

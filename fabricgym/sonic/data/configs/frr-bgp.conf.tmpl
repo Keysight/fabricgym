@@ -1,0 +1,41 @@
+---
+file_kind: config_template
+name: frr-bgp
+config_path: /etc/sonic/frr/fabricgym-bgp.conf
+# bgpd: the single-container SONiC image (containerlab) ships it with
+# autostart off. Start it only where it is not running and supervisorctl
+# exists; on a physical switch bgpd already runs, so this is a no-op.
+start_command: sh -c '(pgrep -x bgpd >/dev/null || ! command -v supervisorctl >/dev/null || supervisorctl start bgpd) && vtysh -f /etc/frr/fabricgym-bgp.conf && vtysh -c "write memory"'
+constants:
+  asn_base: 65001
+expand:
+  peer_configs:
+    over: fabric_peers
+    template:
+      - " neighbor {peer_ip} remote-as {peer_asn}"
+  fabric_subnets:
+    over: interfaces
+    template:
+      - "ip prefix-list FABRICGYM-FABRIC permit {network}/{prefix_len}"
+---
+! FRR eBGP for CLOS fabrics on SONiC. fpmsyncd feeds FRR routes into SWSS ->
+! ASIC for hardware forwarding (the reason for FRR over BIRD here).
+! Applied via `vtysh -f` from /etc/sonic/frr/ (bind-mounted into the bgp
+! container's /etc/frr/); `write memory` persists to per-daemon conf files.
+! The prefix-list holds this node's own link subnets (fabric and host links),
+! so redistribution advertises those and keeps management and docker0 out of
+! BGP, whatever pools the site allocates from.
+{fabric_subnets}
+route-map FABRICGYM-FABRIC permit 10
+ match ip address prefix-list FABRICGYM-FABRIC
+!
+router bgp {local_asn}
+ bgp router-id {router_id}
+ no bgp ebgp-requires-policy
+ bgp bestpath as-path multipath-relax
+{peer_configs}
+ address-family ipv4 unicast
+  redistribute connected route-map FABRICGYM-FABRIC
+  maximum-paths 64
+ exit-address-family
+exit

@@ -1,0 +1,43 @@
+file_kind: bound_topology
+name: hosts-only-gpu-rack
+template: explicit
+params: {}
+platform: physical-l2
+site: example-gpu-rack
+plugins: {}
+nodes:
+- name: gpu01
+  role: host
+  tier: -1
+  profile: netshoot-host
+  kind: linux
+  nos_version: latest
+  interfaces: []
+  global_config: []
+  interface_config: {}
+  config_mode: managed
+  telemetry: []
+  defaults:
+    mtu: 1500
+  credential_ref: gpu-admin
+  host: gpu01.example.com
+  control_address: 192.0.2.21
+  convergence: permissive
+- name: gpu02
+  role: host
+  tier: -1
+  profile: netshoot-host
+  kind: linux
+  nos_version: latest
+  interfaces: []
+  global_config: []
+  interface_config: {}
+  config_mode: managed
+  telemetry: []
+  defaults:
+    mtu: 1500
+  credential_ref: gpu-admin
+  host: gpu02.example.com
+  control_address: 192.0.2.22
+  convergence: permissive
+links: []

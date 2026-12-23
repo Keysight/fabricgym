@@ -1,0 +1,16 @@
+global:
+  # Mirrors telemetry/prometheus/prometheus.yml's global defaults. The
+  # job below overrides both fields (see comment there) — this global
+  # block matters only if another scrape job is ever added locally.
+  scrape_interval: 15s
+  scrape_timeout: 10s
+
+scrape_configs:
+  - job_name: 'gnmic'
+    # host networking: the collector's exporter listens on localhost:9116.
+    # Polling-mode gnmi_exporter rebuilds its cache with sequential
+    # `gnmic get` calls and can take several seconds cold.
+    scrape_interval: 5s
+    scrape_timeout: 5s
+    static_configs:
+      - targets: ['localhost:9116']

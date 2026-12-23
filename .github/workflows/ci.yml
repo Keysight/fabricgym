@@ -1,0 +1,177 @@
+# The required gates for every pull request and every push to main.
+#
+# Each gate is a just recipe; nothing is re-implemented here, so a green
+# `just check-ci` locally predicts a green run. Shared setup is the composite
+# action in .github/actions/setup.
+#
+# Choices worth knowing:
+#  * No path filter. Skipping Markdown-only changes would skip the docs
+#    gates for exactly the changes most likely to break them, and a
+#    path-filtered workflow leaves a required check pending forever.
+#  * Unit tests run on Python 3.12 and 3.13; pyproject.toml claims both.
+#  * A `build` job proves the wheel and sdist build on every change.
+#  * tests/integration/otel needs Docker (it is skipped without it, see
+#    tests/integration/otel/conftest.py); hosted runners have Docker, so it
+#    runs here. It pulls clickhouse/clickhouse-server.
+#  * `docs::check` builds the whole site itself, so there is no separate
+#    render job.
+#  * FABRICGYM_TEST_FORBID_SKIPS turns an unexpected skip into a failure
+#    (tests/_skip_gate.py); local runs leave it unset.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # A skip that is not on the allow-list in tests/_skip_gate.py fails the
+  # session: in CI a skip means a missing extra or tool, not a platform
+  # difference. The setup action installs the analysis and sql extras.
+  FABRICGYM_TEST_FORBID_SKIPS: "1"
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  # Cancel superseded pull request runs; let every push to main finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  static:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # `lint` passes its arguments to ruff.
+          - { name: "lint:ruff", recipe: "lint --output-format=github" }
+          - { name: "lint:format", recipe: "fmt-check" }
+          - { name: "lint:schemas", recipe: "schema-check" }
+          - { name: "lint:tach", recipe: "tach" }
+          - { name: "type-check:mypy", recipe: "typecheck" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: just ${{ matrix.recipe }}
+
+  # The CLI needs an installation first; the checkout becomes a portable one.
+  lint-fabric:
+    name: lint:fabric
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: uv run --no-sync fabricgym setup --portable --non-interactive
+      - run: just lint-fabric
+
+  test-unit:
+    name: test:unit (py${{ matrix.python }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # The suite passes on 3.12 and 3.13 (first GitHub run 2026-12-08,
+        # Keysight/fabricgym-rc run 47966480091). If 3.12 breaks, fix it or drop it
+        # from requires-python and the classifiers; not from this matrix alone.
+        python: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          python-version: ${{ matrix.python }}
+      # The coverage threshold is in the recipe (test-unit-cov --cov-fail-under).
+      - run: just ci-test-unit
+      - if: always()
+        run: uv run --no-sync coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY" || true
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: unit-py${{ matrix.python }}
+          path: |
+            junit.xml
+            coverage.xml
+            htmlcov/
+          retention-days: 30
+          if-no-files-found: ignore
+
+  test-other:
+    name: test:integration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      # tests/integration/otel passes on a hosted runner, and the anonymous
+      # Docker Hub pull of clickhouse was not rate-limited (RC run 47966480091).
+      # If pulls start failing, split it into its own non-required job rather
+      # than skipping it.
+      - run: just ci-test-integration
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: junit-integration
+          path: junit-integration.xml
+          retention-days: 30
+          if-no-files-found: ignore
+
+  # The site generator's own tests, then the documentation gates (docstrings,
+  # Since: versions, links, declared surfaces, and a full site build).
+  # On a tag, check.py sees GITHUB_REF_TYPE=tag and applies the strict
+  # release rule for Since:.
+  docs-api:
+    name: lint:docs-api
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          go: "true"
+      - run: just docs::test
+      - run: just docs::check
+
+  # The public site: refuses non-public packages and scans pages for leaks.
+  docs-public:
+    name: docs:public
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          go: "true"
+      # Core only, no plugins (.github/scripts/assert_no_plugins.py), then
+      # the --public build into build/docs-public: the step check-ci ends with.
+      - run: just docs::public
+      - uses: actions/upload-artifact@v7
+        with:
+          name: docs-public
+          path: build/docs-public
+          retention-days: 7
+
+  build:
+    name: build (wheel + sdist)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          sync: "false"
+      - run: uv build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          retention-days: 7
+
+  # Not here: `just test-install` (tests/install) builds the wheel and
+  # installs it in empty containers. It runs in install.yml, a non-required
+  # workflow like clab.yml, until it has passed on a hosted runner.

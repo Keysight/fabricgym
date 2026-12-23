@@ -1,0 +1,13 @@
+Reference ID    : AC141401 (172.20.20.1)
+Stratum         : 5
+Ref time (UTC)  : Tue Nov 24 20:08:03 2026
+System time     : 0.000000000 seconds fast of NTP time
+Last offset     : +0.135390237 seconds
+RMS offset      : 0.135390237 seconds
+Frequency       : 0.000 ppm slow
+Residual freq   : -13.915 ppm
+Skew            : 1000000.000 ppm
+Root delay      : 0.048519738 seconds
+Root dispersion : 14.953960419 seconds
+Update interval : 0.0 seconds
+Leap status     : Normal

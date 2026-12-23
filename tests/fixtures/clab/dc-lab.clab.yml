@@ -1,0 +1,29 @@
+name: dc-lab
+mgmt:
+  ipv4-subnet: 172.20.20.0/24
+topology:
+  defaults:
+    kind: linux
+  kinds:
+    sonic-vs:
+      image: docker-sonic-vs:202305
+  nodes:
+    spine1: { kind: sonic-vs, group: spine, startup-config: configs/spine1.cfg }
+    spine2: { kind: sonic-vs, group: spine }
+    leaf1:  { kind: sonic-vs, group: leaf }
+    leaf2:  { kind: sonic-vs, group: leaf }
+    h1: { image: ghcr.io/example/host:1 }
+    h2: { image: ghcr.io/example/host:1 }
+    graphite: { image: netreplica/graphite }
+  links:
+    - endpoints: ["spine1:e1-1", "leaf1:e1-1"]
+    - endpoints: ["spine1:e1-2", "leaf2:e1-1"]
+    - endpoints: ["spine2:e1-1", "leaf1:e1-2"]
+    - endpoints: ["spine2:e1-2", "leaf2:e1-2"]
+    - endpoints: ["leaf1:eth3", "h1:eth1"]
+      ipv4: ["192.168.10.1/31", "192.168.10.0/31"]
+    - type: veth
+      endpoints:
+        - { node: leaf2, interface: eth3, ipv4: 192.168.10.3/31 }
+        - { node: h2, interface: eth1, ipv4: 192.168.10.2/31 }
+    - endpoints: ["graphite:eth1", "mgmt-net:gr1"]

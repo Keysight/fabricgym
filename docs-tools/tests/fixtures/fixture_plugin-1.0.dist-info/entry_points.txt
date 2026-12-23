@@ -1,0 +1,11 @@
+[fabricgym.workloads]
+echo = fixture_plugin:WORKLOAD
+
+[fabricgym.roles]
+fixture = fixture_plugin:ROLES
+
+[fabricgym.docs]
+docs = fixture_plugin.docs
+
+[fabricgym.site_files]
+fixture = fixture_plugin:site_files

@@ -1,0 +1,33 @@
+{
+  "description": "Discovered site facts (cable plant + host VRF), written by\n`fabric discover`. First-class and user-visible at\nsites/<site>.discovered.yaml \u2014 commit it to the lab repo. Tool-owned:\nre-discovery overwrites it. Replaces the retired fabric/.cache mechanism\n(see https://keysight.github.io/fabricgym/contributing/design/fabric-model.html#build-offline).",
+  "properties": {
+    "file_kind": {
+      "default": "site_discovered",
+      "description": "Discriminator identifying this file's kind for lint/tooling.",
+      "title": "File Kind",
+      "type": "string"
+    },
+    "cables": {
+      "description": "Cable plant discovered via LLDP, one entry per link (endpoints use FABRIC node names). Merged with any authored `inventory.cables`; a conflicting entry in both fails loudly showing both values.",
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Cables",
+      "type": "array"
+    },
+    "vrf": {
+      "additionalProperties": {
+        "additionalProperties": {
+          "type": "string"
+        },
+        "type": "object"
+      },
+      "description": "Discovered host VRF map: fabric node name -> {interface: VRF name}. Build stamps each entry onto that node's `vrf_per_interface`, so host traffic is bound to the per-NIC VRFs observed on the live host.",
+      "title": "Vrf",
+      "type": "object"
+    }
+  },
+  "title": "SiteDiscovered",
+  "type": "object"
+}

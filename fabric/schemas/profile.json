@@ -1,0 +1,165 @@
+{
+  "$defs": {
+    "InterfaceNaming": {
+      "description": "Data-plane interface naming scheme for a NOS.",
+      "properties": {
+        "format": {
+          "description": "Interface name pattern with an {n} placeholder, e.g. \"eth{n}\" or \"Ethernet{n}\".",
+          "title": "Format",
+          "type": "string"
+        },
+        "start": {
+          "default": 1,
+          "description": "Value of {n} for the first data-plane port.",
+          "title": "Start",
+          "type": "integer"
+        },
+        "stride": {
+          "default": 1,
+          "description": "Increment of {n} between consecutive ports (e.g. 4 for lane-numbered SONiC ports).",
+          "title": "Stride",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "format"
+      ],
+      "title": "InterfaceNaming",
+      "type": "object"
+    }
+  },
+  "description": "A reusable device archetype: how one device type (NOS + version) is\nconfigured, independent of any particular fabric or lab. Fabric roles\nselect a profile via ``nos`` + ``routing``, or explicitly via ``profile:``.",
+  "properties": {
+    "file_kind": {
+      "default": "profile",
+      "description": "Discriminator identifying this file's kind for lint/tooling.",
+      "title": "File Kind",
+      "type": "string"
+    },
+    "name": {
+      "description": "Profile name, referenced from fabric roles:/nodes: \u2014 explicitly via `profile:`, or resolved from `nos` + `routing`.",
+      "title": "Name",
+      "type": "string"
+    },
+    "kind": {
+      "description": "Device kind this profile configures (e.g. \"sonic\", \"linux\"). Must have a `kind_mappings` entry in the target platform.",
+      "title": "Kind",
+      "type": "string"
+    },
+    "nos_version": {
+      "description": "NOS version string; fills the platform's `image_template` and is recorded on bound nodes.",
+      "title": "Nos Version",
+      "type": "string"
+    },
+    "nos_interface_naming": {
+      "$ref": "#/$defs/InterfaceNaming",
+      "description": "Data-plane interface naming for this NOS: a shorthand pattern string (\"eth{n}\") or an explicit format/start/stride object."
+    },
+    "defaults": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "string"
+          }
+        ]
+      },
+      "default": {},
+      "description": "Config defaults for nodes using this profile (e.g. `mtu`); values from the fabric file's defaults:/roles:/nodes: blocks override them.",
+      "title": "Defaults",
+      "type": "object"
+    },
+    "fabric_link_config": {
+      "default": [],
+      "description": "Command templates rendered once per fabric-facing link; placeholders like {interface}, {ip}, {prefix_len}, {mtu} are filled from the bound topology.",
+      "items": {
+        "type": "string"
+      },
+      "title": "Fabric Link Config",
+      "type": "array"
+    },
+    "host_link_config": {
+      "default": [],
+      "description": "Command templates rendered once per host-facing link; same placeholders as `fabric_link_config`.",
+      "items": {
+        "type": "string"
+      },
+      "title": "Host Link Config",
+      "type": "array"
+    },
+    "global_config": {
+      "default": [],
+      "description": "Command templates run once per node (e.g. sysctls, feature enables).",
+      "items": {
+        "type": "string"
+      },
+      "title": "Global Config",
+      "type": "array"
+    },
+    "routing": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Routing preset name(s) (e.g. \"frr-bgp\") selecting the harness routing recipe rendered for this device; a plain string is accepted for a single preset.",
+      "title": "Routing"
+    },
+    "startup_config": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Startup-config template, resolved at build time with {node_name} and the merged defaults; used by device kinds whose platform `config_method` is startup_config.",
+      "title": "Startup Config"
+    },
+    "l1_speed_mode": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Default L1 speed mode for this device type; per-node inventory values override it.",
+      "title": "L1 Speed Mode"
+    },
+    "lldp_advisory": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "When true, LLDP drift on links toward nodes of this profile is reported as a warning instead of aborting deploy. For emulator chassis ports whose LLDP is only valid after the first workload session establishes the fanouts.",
+      "title": "Lldp Advisory"
+    }
+  },
+  "required": [
+    "name",
+    "kind",
+    "nos_version",
+    "nos_interface_naming"
+  ],
+  "title": "DeviceProfile",
+  "type": "object"
+}

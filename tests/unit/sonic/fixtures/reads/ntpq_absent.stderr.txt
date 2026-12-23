@@ -1,0 +1,1 @@
+bash: line 1: ntpq: command not found

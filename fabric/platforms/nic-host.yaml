@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../schemas/platform.json
+file_kind: platform
+name: nic-host
+deployer: nic-host
+# One Linux host with several NICs: each fabric node is one NIC, and
+# whatever those NICs are cabled to is wired out of band. Deploy SSHes into
+# the host (`--ssh-host`), then addresses each bound interface and brings it
+# up; cleanup flushes it. Every NIC shares one subnet.
+#
+# A platform for a particular rig is a copy of this file under its own name
+# (keep `deployer: nic-host`).
+addressing:
+  source: allocate
+  fabric_base: "10.0.0.0/24"
+  host_base: "10.0.0.0/24"
+  fabric_prefix: 24
+  host_prefix: 24
+role_defaults:
+  spine: {nos: linux}
+  leaf: {nos: linux}
+  host: {nos: linux}
+kind_mappings:
+  linux:
+    config_method: ssh
+    telemetry: none

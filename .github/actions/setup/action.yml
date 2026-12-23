@@ -1,0 +1,79 @@
+# Shared job setup: uv, the pinned just, optionally Go (for md2html), and the
+# synced virtual environment. Every workflow job calls this instead of
+# repeating the steps.
+name: FabricGym setup
+description: Install uv and the pinned just, optionally Go for md2html, and sync the venv.
+
+inputs:
+  sync:
+    description: Run `uv sync` (false for jobs that only need uv, such as `uv build`)
+    default: "true"
+  sync-args:
+    description: >-
+      Arguments to `uv sync`. The default is what `just setup` installs, as an
+      exact, locked sync: the CI venv holds only what uv.lock names, so no
+      plugin from outside this repository can be present.
+    default: "--locked --group dev --extra analysis --extra sql"
+  python-version:
+    description: Python for uv to use. Empty keeps the repository's .python-version.
+    default: ""
+  go:
+    description: Install Go so docs::_md2html can `go install` the pinned md2html
+    default: "false"
+  # just is not tracked by Dependabot: bump both lines together by hand.
+  # The checksum is the sha256 of the release's x86_64 musl tarball.
+  just-version:
+    description: just release to install
+    default: "1.58.0"
+  just-sha256:
+    description: sha256 of just-<version>-x86_64-unknown-linux-musl.tar.gz
+    default: "4a5cc2f53e6f0f8c59092a6cc38291eb729d46a7dd95d3ae582008881b84931d"
+  go-version:
+    description: Go toolchain for building md2html
+    default: "1.27.0"
+
+runs:
+  using: composite
+  steps:
+    # setup-uv's python-version input exports UV_PYTHON for later steps, which
+    # takes precedence over .python-version for `uv sync` and for the
+    # `uv run` inside every just recipe.
+    # enable-cache keys on uv.lock (and pyproject.toml) by default: setup-uv's
+    # cache-dependency-glob default lists both.
+    # setup-uv publishes no moving major tag (`@v10` does not resolve): pin the release.
+    - uses: astral-sh/setup-uv@v10.4.2
+      with:
+        enable-cache: true
+        python-version: ${{ inputs.python-version }}
+
+    # The URL and checksum have been used in CI before, so this step is
+    # known-good on x86_64 Linux. A hosted runner needs sudo for /usr/local/bin.
+    - name: Install just (pinned, checksum-verified)
+      shell: bash
+      run: |
+        curl -fsSLo "$RUNNER_TEMP/just.tar.gz" \
+          "https://github.com/casey/just/releases/download/${{ inputs.just-version }}/just-${{ inputs.just-version }}-x86_64-unknown-linux-musl.tar.gz"
+        echo "${{ inputs.just-sha256 }}  $RUNNER_TEMP/just.tar.gz" | sha256sum -c -
+        sudo tar -xzf "$RUNNER_TEMP/just.tar.gz" -C /usr/local/bin just
+        just --version
+
+    # `cache: false`: there is no go.sum here for setup-go to key on.
+    - if: inputs.go == 'true'
+      uses: actions/setup-go@v7
+      with:
+        go-version: ${{ inputs.go-version }}
+        cache: false
+
+    # md2html has no release binaries; docs::_md2html `go install`s the version
+    # pinned in docs.just. Cache the built binary so only a bump recompiles.
+    # GOBIN is unset on hosted runners, so the binary lands in ~/go/bin, where
+    # docs::_md2html looks (docs:public passes, RC run 47966480091).
+    - if: inputs.go == 'true'
+      uses: actions/cache@v6
+      with:
+        path: ~/go/bin/md2html
+        key: md2html-${{ runner.os }}-${{ hashFiles('docs.just') }}
+
+    - if: inputs.sync == 'true'
+      shell: bash
+      run: uv sync ${{ inputs.sync-args }}

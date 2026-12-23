@@ -1,0 +1,36 @@
+---
+file_kind: config_template
+name: nxos-bgp
+config_method: inline
+constants:
+  asn_base: 65001
+expand:
+  peer_configs:
+    over: fabric_peers
+    template:
+      - "  neighbor {peer_ip}"
+      - "    remote-as {peer_asn}"
+      - "    bfd"
+      - "    address-family ipv4 unicast"
+---
+! NX-OS eBGP for CLOS fabrics.
+! Each node gets a unique ASN (asn_base + node_index).
+
+bfd interval 300 min_rx 300 multiplier 3
+
+route-map Pass-all permit 10
+
+router bgp {local_asn}
+  router-id {router_id}
+  graceful-restart restart-time 360
+  bestpath as-path multipath-relax
+  log-neighbor-changes
+  address-family ipv4 unicast
+    redistribute direct route-map Pass-all
+    maximum-paths 64
+    additional-paths send
+    additional-paths receive
+{peer_configs}
+
+interface loopback0
+  ip address {fabric_ip}/32

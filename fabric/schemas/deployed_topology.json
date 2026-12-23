@@ -1,0 +1,634 @@
+{
+  "$defs": {
+    "DeclaredAddressing": {
+      "description": "Declared design intent + deployed gateway reality on platforms where\nfabricgym does not manage interface L3 (`addressing.source: none`).\n\nWritten by the physical deployer from the bound topology; the interface\n`ip:`/`prefix_len` fields stay deploy-time truth (absent = unmanaged) \u2014\nthis block is the *declared* scheme a runtime provisioner (e.g. a traffic\ngenerator that programs a hardware chassis) validates its plan against.\nNotation rule: resolved artifacts carry split ip + prefix_len fields\n(CIDR strings live only in authored intent).",
+      "properties": {
+        "links": {
+          "default": [],
+          "description": "Declared per-port addresses, one per interface that has one.",
+          "items": {
+            "$ref": "#/$defs/DeclaredLinkAddress"
+          },
+          "title": "Links",
+          "type": "array"
+        },
+        "svis": {
+          "default": [],
+          "description": "SVI gateways from the fabric's `l2:` blocks.",
+          "items": {
+            "$ref": "#/$defs/DeclaredSvi"
+          },
+          "title": "Svis",
+          "type": "array"
+        }
+      },
+      "title": "DeclaredAddressing",
+      "type": "object"
+    },
+    "DeclaredLinkAddress": {
+      "description": "One declared per-port address (design intent from `addressing.links`).\n\nRecorded for a platform that does not manage interface L3, so a tool\nthat programs the port itself (a traffic-generator chassis, say) can\ncheck its plan against what the fabric author declared.",
+      "properties": {
+        "node": {
+          "description": "Fabric node name the address belongs to.",
+          "title": "Node",
+          "type": "string"
+        },
+        "interface": {
+          "description": "NOS interface name on `node`.",
+          "title": "Interface",
+          "type": "string"
+        },
+        "ip": {
+          "description": "Declared IP address, without prefix.",
+          "title": "Ip",
+          "type": "string"
+        },
+        "prefix_len": {
+          "description": "Prefix length of the declared address.",
+          "title": "Prefix Len",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "node",
+        "interface",
+        "ip",
+        "prefix_len"
+      ],
+      "title": "DeclaredLinkAddress",
+      "type": "object"
+    },
+    "DeclaredSvi": {
+      "description": "One deployed SVI gateway (from the fabric's `l2:` intent).\n\nHosts on the VLAN use it as their gateway; `subnet()` gives the network\ntheir addresses must fall in.",
+      "properties": {
+        "node": {
+          "description": "Switch the SVI is configured on.",
+          "title": "Node",
+          "type": "string"
+        },
+        "vlan": {
+          "description": "VLAN id the SVI serves.",
+          "title": "Vlan",
+          "type": "integer"
+        },
+        "ip": {
+          "description": "Gateway IP address, without prefix.",
+          "title": "Ip",
+          "type": "string"
+        },
+        "prefix_len": {
+          "description": "Prefix length of the gateway address.",
+          "title": "Prefix Len",
+          "type": "integer"
+        },
+        "tagged": {
+          "description": "True when the VLAN's member ports carry it tagged, False for untagged.",
+          "title": "Tagged",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "node",
+        "vlan",
+        "ip",
+        "prefix_len",
+        "tagged"
+      ],
+      "title": "DeclaredSvi",
+      "type": "object"
+    },
+    "DeployedInterface": {
+      "description": "One physical interface on a `DeployedNode` as it exists after deploy (IP, peer, speed mode).\n\nUse [has_l3][fabricgym.fabric.DeployedInterface.has_l3] to ask whether\nthe interface is addressed; an absent `ip` means fabricgym does not\nmanage its L3, not that it has none.",
+      "properties": {
+        "name": {
+          "description": "NOS interface name (e.g. 'Ethernet0', 'eth1').",
+          "title": "Name",
+          "type": "string"
+        },
+        "ip": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Interface IP address without prefix, as deployed. Absent when fabricgym does not manage this interface's L3; an empty string is rejected.",
+          "title": "Ip"
+        },
+        "prefix_len": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Prefix length for `ip`; set together with it.",
+          "title": "Prefix Len"
+        },
+        "peer": {
+          "description": "Name of the node at the other end of the link.",
+          "title": "Peer",
+          "type": "string"
+        },
+        "peer_port": {
+          "description": "NOS interface name of the peer's end of the link.",
+          "title": "Peer Port",
+          "type": "string"
+        },
+        "peer_ip": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The peer interface's IP address without prefix (the next hop across this link); None when the peer's L3 is unmanaged.",
+          "title": "Peer Ip"
+        },
+        "l1_speed_mode": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "L1 speed mode carried from the bound interface; None leaves the port as is.",
+          "title": "L1 Speed Mode"
+        }
+      },
+      "required": [
+        "name",
+        "peer",
+        "peer_port"
+      ],
+      "title": "DeployedInterface",
+      "type": "object"
+    },
+    "DeployedLink": {
+      "description": "One cabled link between two `DeployedNode` ports, with its allocated subnet.\n\nCopied from the bound topology's links. Per-end addresses live on the\n[DeployedInterface][] records, not here.",
+      "properties": {
+        "src_node": {
+          "description": "Node at the template's source end of the link.",
+          "title": "Src Node",
+          "type": "string"
+        },
+        "src_port": {
+          "description": "NOS interface name on `src_node`.",
+          "title": "Src Port",
+          "type": "string"
+        },
+        "dst_node": {
+          "description": "Node at the template's destination end of the link.",
+          "title": "Dst Node",
+          "type": "string"
+        },
+        "dst_port": {
+          "description": "NOS interface name on `dst_node`.",
+          "title": "Dst Port",
+          "type": "string"
+        },
+        "subnet": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The link's subnet in CIDR form. No deployer sets it today, so it is always None; read addresses from the interfaces instead.",
+          "title": "Subnet"
+        }
+      },
+      "required": [
+        "src_node",
+        "src_port",
+        "dst_node",
+        "dst_port"
+      ],
+      "title": "DeployedLink",
+      "type": "object"
+    },
+    "DeployedNode": {
+      "description": "One device as actually deployed: reported hostname, executor config, gNMI config, interfaces.\n\nIdentity fields (`name` through `nos_version`) are copied from the\n[BoundNode][]; the rest are what the deployer observed or allocated.\nWorkloads, telemetry and impairments address nodes through this record.",
+      "properties": {
+        "name": {
+          "description": "Fabric node name, as in the bound topology.",
+          "title": "Name",
+          "type": "string"
+        },
+        "role": {
+          "$ref": "#/$defs/NodeRole",
+          "description": "Role the template gave this node."
+        },
+        "tier": {
+          "description": "Layer in the template's hierarchy: -1 for hosts under switches, 0 for leaf/rail/flat switches, 1 for spines, 2 for super-spines.",
+          "title": "Tier",
+          "type": "integer"
+        },
+        "group": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "For hosts, the switch they hang off (e.g. 'leaf1'); see `DeployedTopology.hosts_by_group`. None for switches and rail-optimized hosts.",
+          "title": "Group"
+        },
+        "profile": {
+          "description": "Name of the device profile the node was built from.",
+          "title": "Profile",
+          "type": "string"
+        },
+        "kind": {
+          "description": "Device kind, e.g. 'sonic', 'linux' or 'ixos'.",
+          "title": "Kind",
+          "type": "string"
+        },
+        "nos_version": {
+          "description": "NOS version the profile targets.",
+          "title": "Nos Version",
+          "type": "string"
+        },
+        "fabric_ip": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The node's address on the data-plane fabric: for a host, its first fabric interface's IP; for a switch, the IP of its first interface. Workloads send traffic to it. None when L3 is unmanaged.",
+          "title": "Fabric Ip"
+        },
+        "control_address": {
+          "description": "Management address commands and gNMI reach the node on: the container's management IPv4 on containerlab; the site's dial address or host on physical platforms. Empty when nothing was known.",
+          "title": "Control Address",
+          "type": "string"
+        },
+        "hostname": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Hostname the node reported at deploy time (normalized first label); destroy and subsequent deploys re-check it. None for chassis nodes fabricgym never SSHes.",
+          "title": "Hostname"
+        },
+        "interfaces": {
+          "description": "The node's interfaces, one per link end.",
+          "items": {
+            "$ref": "#/$defs/DeployedInterface"
+          },
+          "title": "Interfaces",
+          "type": "array"
+        },
+        "executor": {
+          "$ref": "#/$defs/ExecutorConfig",
+          "description": "How to run commands on this node."
+        },
+        "gnmi": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GnmiConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "gNMI connection settings carried from the bound node; None means telemetry uses the kind's default port with no TLS."
+        },
+        "telemetry": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Telemetry sources expected from this node, resolved at build from its kind mapping; [] when its kind is declared `none`; absent on files built before declarations existed.",
+          "title": "Telemetry"
+        }
+      },
+      "required": [
+        "name",
+        "role",
+        "tier",
+        "profile",
+        "kind",
+        "nos_version",
+        "control_address",
+        "interfaces",
+        "executor"
+      ],
+      "title": "DeployedNode",
+      "type": "object"
+    },
+    "DeploymentState": {
+      "description": "Lifecycle state of a `DeployedTopology`: `deployed`, `failed`, or `destroyed`.",
+      "enum": [
+        "deployed",
+        "failed",
+        "destroyed"
+      ],
+      "title": "DeploymentState",
+      "type": "string"
+    },
+    "ExecutorConfig": {
+      "additionalProperties": true,
+      "description": "Executor configuration stored as plain data. Extra fields (container_id, host, user, etc.) are allowed.\n\nIt records how to run commands on a deployed node; the workload layer\nturns it into a live executor. The extra keys each `type` uses:\n'docker' needs `container_id`; 'ssh' needs `host` and takes `interface`\n(the fabric NIC) and `vrf`; 'ixos' carries `host` only and gets no\nexecutor, because the traffic generator owns the chassis.",
+      "properties": {
+        "type": {
+          "description": "Executor kind: 'docker' (containerlab node), 'ssh' (a lab device or host reached over SSH) or 'ixos' (traffic-generator chassis, which no executor is built for).",
+          "title": "Type",
+          "type": "string"
+        },
+        "credential_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Name of the SSH credential in the topology's credential store; None for 'docker' and for SSH that relies on the user's own SSH setup.",
+          "title": "Credential Ref"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "ExecutorConfig",
+      "type": "object"
+    },
+    "GnmiConfig": {
+      "additionalProperties": false,
+      "description": "Per-device gNMI **connection** config (port, TLS mode, credential ref) threaded through `BoundNode.gnmi` / `DeployedNode.gnmi`. Distinct from `telemetry.GnmicCollectorConfig`, which is the collector's own typed config covering *all* targets at once.\n\nThe collector dials `DeployedNode.control_address` on `port`. A node with\nno `gnmi` falls back to its kind's default port over plaintext. The two\nmTLS modes need `credential_ref`; unknown keys are rejected so a typo\nfails at load.",
+      "properties": {
+        "port": {
+          "description": "TCP port of the device's gNMI server.",
+          "title": "Port",
+          "type": "integer"
+        },
+        "tls_mode": {
+          "$ref": "#/$defs/GnmiTlsMode",
+          "default": "insecure",
+          "description": "Transport security for the connection; defaults to plaintext."
+        },
+        "credential_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Name of a gnmi_mtls credential in the credential store holding the client certificate and key. Required for the mTLS modes; ignored otherwise.",
+          "title": "Credential Ref"
+        }
+      },
+      "required": [
+        "port"
+      ],
+      "title": "GnmiConfig",
+      "type": "object"
+    },
+    "GnmiTlsMode": {
+      "description": "TLS mode for a gNMI connection: insecure, skip-verify, mtls-skip-verify, or mtls-verify.",
+      "enum": [
+        "insecure",
+        "skip-verify",
+        "mtls-skip-verify",
+        "mtls-verify"
+      ],
+      "title": "GnmiTlsMode",
+      "type": "string"
+    },
+    "NodeRole": {
+      "description": "Role of a node in the topology graph: super_spine, spine, leaf, rail, or host.",
+      "enum": [
+        "super_spine",
+        "spine",
+        "leaf",
+        "rail",
+        "host"
+      ],
+      "title": "NodeRole",
+      "type": "string"
+    }
+  },
+  "description": "The live deployment record written after `fabricgym deploy`: nodes, links, and state.\n\nThis is what `fabricgym run` executes against: workloads find their\nendpoints, telemetry its gNMI targets and destroy its teardown data\nhere. It is derived from a [BoundTopology][] and remembers which one\nthrough `bound_source_hash`, so a run can refuse a deployed record whose\nbound file has since changed. Tests and harnesses that already have a\nlive fabric can construct one in memory instead of deploying.",
+  "properties": {
+    "file_kind": {
+      "default": "deployed_topology",
+      "description": "File-type marker for YAML tooling; always 'deployed_topology'.",
+      "title": "File Kind",
+      "type": "string"
+    },
+    "name": {
+      "description": "Topology name, the same as the bound topology's.",
+      "title": "Name",
+      "type": "string"
+    },
+    "state": {
+      "$ref": "#/$defs/DeploymentState",
+      "description": "Where the deployment is in its lifecycle."
+    },
+    "platform": {
+      "description": "Platform the topology was deployed on (e.g. 'containerlab', 'physical', 'nic-host'). Destroy uses `deployer` when set, else this platform's file.",
+      "title": "Platform",
+      "type": "string"
+    },
+    "deployer": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The deployer that realized this topology (the platform file's `deployer:`). Cleanup builds the same deployer from it without reading the platform file; files written before this field resolve it from the platform file.",
+      "title": "Deployer"
+    },
+    "nodes": {
+      "description": "Every deployed node, hosts included.",
+      "items": {
+        "$ref": "#/$defs/DeployedNode"
+      },
+      "title": "Nodes",
+      "type": "array"
+    },
+    "links": {
+      "description": "Every cabled link, as in the bound topology.",
+      "items": {
+        "$ref": "#/$defs/DeployedLink"
+      },
+      "title": "Links",
+      "type": "array"
+    },
+    "measured_bandwidth_gbps": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Host-to-host bandwidth in Gbit/s, measured with iperf3 after deploy or given with `--measured-bandwidth-gbps` (which wins). Reports use it as the 100% mark for utilization. None when not measured.",
+      "title": "Measured Bandwidth Gbps"
+    },
+    "platform_stash": {
+      "additionalProperties": true,
+      "default": {},
+      "description": "Deployer-private data keyed by platform, kept for destroy and redeploy: containerlab's lab name, topology file and containers; the physical deployer's before/after snapshots, credential refs and deploy baselines; the nic-host deployer's SSH host. Not a stable interface.",
+      "title": "Platform Stash",
+      "type": "object"
+    },
+    "addressing": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DeclaredAddressing"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Declared addresses and SVI gateways, written only when the platform does not manage interface L3 (`addressing.source: none`); None otherwise."
+    },
+    "bound_source_hash": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "`BoundTopology.content_hash()` of the bound topology this was deployed from. `run` refuses the pair when the bound file's hash no longer matches; None skips that check with a warning.",
+      "title": "Bound Source Hash"
+    },
+    "credentials": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Credentials-file label carried from the bound topology, so `run` can load the credential store without `--credentials`.",
+      "title": "Credentials"
+    },
+    "plugins": {
+      "additionalProperties": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "default": {},
+      "description": "The site's per-plugin settings, carried from the bound topology; a methodology reads them through `Target.plugin_settings`.",
+      "title": "Plugins",
+      "type": "object"
+    },
+    "site_dir": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Absolute directory of the site file, carried from the bound topology; relative paths in `plugins` resolve against it.",
+      "title": "Site Dir"
+    },
+    "deployed_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "ISO 8601 UTC time the topology was deployed; set by every deploy and kept by cleanup. A run's manifest records it, so a result names the deploy it ran on.",
+      "title": "Deployed At"
+    },
+    "destroyed_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "ISO 8601 UTC time the topology was destroyed; None until then.",
+      "title": "Destroyed At"
+    },
+    "destroyed_by": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Why it was destroyed, e.g. 'cleanup_command', 'run_destroy_flag' or 'smoke_test'; None until then.",
+      "title": "Destroyed By"
+    }
+  },
+  "required": [
+    "name",
+    "state",
+    "platform",
+    "nodes",
+    "links"
+  ],
+  "title": "DeployedTopology",
+  "type": "object"
+}

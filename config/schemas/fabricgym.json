@@ -1,0 +1,392 @@
+{
+  "$defs": {
+    "CollectorSettings": {
+      "description": "gNMI collector lifecycle configuration.\n\nmode \"managed\" (default): FabricGym creates and destroys the gnmic\ncontainer itself (docker run -v). mode \"attached\": FabricGym attaches to a\npre-provisioned collector (see telemetry/attached/README.md), regenerating\nits config into ``config_dir`` (a directory bind-mounted into the collector\nat creation time) and restarting the container by name. Required where\ncontainer creation is impossible \u2014 e.g. inside docker-sonic-mgmt, whose\ndocker CLI addresses the host daemon, so ``docker run -v`` mount sources\nresolve on the wrong filesystem.",
+      "properties": {
+        "mode": {
+          "default": "managed",
+          "description": "'managed' creates and removes the gnmic container itself; 'attached' drives a pre-provisioned collector and never creates one. The other fields apply only to 'attached'.",
+          "enum": [
+            "managed",
+            "attached"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "config_dir": {
+          "anyOf": [
+            {
+              "format": "path",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Host directory bind-mounted into the attached collector, which reads gnmic.yaml from it; FabricGym writes the config and mTLS material here. Required when mode is 'attached'.",
+          "title": "Config Dir"
+        },
+        "container_name": {
+          "default": "fabricgym-gnmic",
+          "description": "Name of the attached collector container, which FabricGym restarts and stops by name.",
+          "title": "Container Name",
+          "type": "string"
+        },
+        "lifecycle": {
+          "default": "gated",
+          "description": "'gated' stops the attached collector at session teardown, so gNMI subscriptions exist only while FabricGym uses them; 'always-on' leaves it running.",
+          "enum": [
+            "gated",
+            "always-on"
+          ],
+          "title": "Lifecycle",
+          "type": "string"
+        },
+        "exporter_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The collector's own metrics endpoint, polled after a restart until fresh samples appear. None means http://localhost:9116/metrics, which is wrong where localhost is not the collector's host (inside docker-sonic-mgmt).",
+          "title": "Exporter Url"
+        }
+      },
+      "title": "CollectorSettings",
+      "type": "object"
+    },
+    "ContainerlabSettings": {
+      "description": "Containerlab behavior settings.",
+      "properties": {
+        "cleanup_after_run": {
+          "default": true,
+          "title": "Cleanup After Run",
+          "type": "boolean"
+        }
+      },
+      "title": "ContainerlabSettings",
+      "type": "object"
+    },
+    "HostConfig": {
+      "description": "Configuration for a specific host.",
+      "properties": {
+        "user": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "User"
+        },
+        "alias": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Alias"
+        },
+        "key_file": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Key File"
+        }
+      },
+      "title": "HostConfig",
+      "type": "object"
+    },
+    "OtelSettings": {
+      "additionalProperties": false,
+      "description": "Per-run OTLP collector settings (https://keysight.github.io/fabricgym/contributing/design/otel-collection.html).\n\nWhat ``trials.run(otel=True, settings=...)`` takes when there is no\ninstallation to read them from.",
+      "properties": {
+        "roll_interval_s": {
+          "default": 5.0,
+          "exclusiveMinimum": 0,
+          "title": "Roll Interval S",
+          "type": "number"
+        },
+        "sink_drain_timeout_s": {
+          "default": 30.0,
+          "minimum": 0,
+          "title": "Sink Drain Timeout S",
+          "type": "number"
+        },
+        "sync_timeout_s": {
+          "default": 60.0,
+          "exclusiveMinimum": 0,
+          "title": "Sync Timeout S",
+          "type": "number"
+        },
+        "start_timeout_s": {
+          "default": 30.0,
+          "exclusiveMinimum": 0,
+          "title": "Start Timeout S",
+          "type": "number"
+        },
+        "sinks": {
+          "items": {
+            "$ref": "#/$defs/OtelSinkSettings"
+          },
+          "title": "Sinks",
+          "type": "array"
+        }
+      },
+      "title": "OtelSettings",
+      "type": "object"
+    },
+    "OtelSinkSettings": {
+      "additionalProperties": false,
+      "description": "One external sink: an exporter in the pinned collector image, fed from the spool.\n\nConfiguration, not code. ``config`` is passed to the exporter verbatim;\nsecrets reach it only through ``env``, which maps container environment\nvariables to ``<credential entry>.<field>``. Design:\nhttps://keysight.github.io/fabricgym/contributing/design/otel-collection.html#sinks",
+      "properties": {
+        "name": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "title": "Name",
+          "type": "string"
+        },
+        "exporter": {
+          "pattern": "^[a-z0-9_]+$",
+          "title": "Exporter",
+          "type": "string"
+        },
+        "signals": {
+          "items": {
+            "enum": [
+              "metrics",
+              "logs",
+              "traces"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Signals",
+          "type": "array"
+        },
+        "preflight": {
+          "title": "Preflight",
+          "type": "string"
+        },
+        "schema_check": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Schema Check"
+        },
+        "env": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Env",
+          "type": "object"
+        },
+        "config": {
+          "additionalProperties": true,
+          "title": "Config",
+          "type": "object"
+        }
+      },
+      "required": [
+        "name",
+        "exporter",
+        "signals",
+        "preflight"
+      ],
+      "title": "OtelSinkSettings",
+      "type": "object"
+    },
+    "ReportingSettings": {
+      "description": "Report generation defaults.",
+      "properties": {
+        "default_report": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Default Report"
+        }
+      },
+      "title": "ReportingSettings",
+      "type": "object"
+    },
+    "ResultsSettings": {
+      "description": "Results storage configuration.",
+      "properties": {
+        "base_dir": {
+          "default": "results",
+          "title": "Base Dir",
+          "type": "string"
+        }
+      },
+      "title": "ResultsSettings",
+      "type": "object"
+    },
+    "TelemetrySettings": {
+      "description": "Telemetry configuration.",
+      "properties": {
+        "prometheus_url": {
+          "default": "http://localhost:9090",
+          "title": "Prometheus Url",
+          "type": "string"
+        },
+        "fabricgym_exporter_port": {
+          "default": 9108,
+          "maximum": 65535,
+          "minimum": 1024,
+          "title": "Fabricgym Exporter Port",
+          "type": "integer"
+        },
+        "scrape_interval_sec": {
+          "default": 1,
+          "description": "How often Prometheus scrapes a Subscribe-mode gnmic collector, in seconds; it is also the finest resolution the run's exported timeseries can have. The polling exporter (Get-only targets such as sonic-vs) is always scraped every 15 s.",
+          "maximum": 60,
+          "minimum": 1,
+          "title": "Scrape Interval Sec",
+          "type": "integer"
+        },
+        "gnmi_stream_mode": {
+          "default": "on-change",
+          "description": "Stream mode of every gnmic Subscribe subscription. 'on-change' delivers each counter update as the device publishes it; 'sample' asks for a snapshot at each sample interval, which some builds serve from a stale cache (one SONiC build repeated a queue's values for minutes while its counters changed every 200 ms).",
+          "enum": [
+            "on-change",
+            "sample"
+          ],
+          "title": "Gnmi Stream Mode",
+          "type": "string"
+        },
+        "watermark_poll_interval_s": {
+          "default": 60.0,
+          "description": "The switches' buffer-watermark poll interval, in seconds (on SONiC the QUEUE_WATERMARK_STAT flex counter, 60 s by default). The watermarks are reset on read, so each sample is the peak of the interval before it and the interval covering the workload's end is published up to this long after it. The export reads the watermark counters this far past the end, and a run whose switches report a watermark waits until then before exporting. 0 turns both off and loses that last interval's peak.",
+          "minimum": 0,
+          "title": "Watermark Poll Interval S",
+          "type": "number"
+        },
+        "collector": {
+          "$ref": "#/$defs/CollectorSettings"
+        },
+        "otel": {
+          "$ref": "#/$defs/OtelSettings"
+        }
+      },
+      "title": "TelemetrySettings",
+      "type": "object"
+    },
+    "WorkloadDefaults": {
+      "description": "Default workload parameters.",
+      "properties": {
+        "message_sizes_mb": {
+          "default": [
+            256
+          ],
+          "items": {
+            "type": "number"
+          },
+          "title": "Message Sizes Mb",
+          "type": "array"
+        },
+        "repetitions": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Repetitions",
+          "type": "integer"
+        },
+        "quiet": {
+          "default": false,
+          "title": "Quiet",
+          "type": "boolean"
+        },
+        "progress": {
+          "default": "auto",
+          "enum": [
+            "auto",
+            "bar",
+            "log",
+            "off"
+          ],
+          "title": "Progress",
+          "type": "string"
+        }
+      },
+      "title": "WorkloadDefaults",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "FabricGym global settings.\n\nLoads from config/fabricgym.yaml and config/fabricgym.local.yaml.\n\nExample:\n    >>> settings = get_settings()\n    >>> host_config = settings.get_host(\"host0.example.com\")\n    >>> ssh_target = host_config.get_ssh_target(\"host0.example.com\")\n    >>> print(ssh_target)  # \"user@host0.example.com\"\n\nAn empty file means all defaults.",
+  "properties": {
+    "config_version": {
+      "default": 1,
+      "description": "Config schema version",
+      "title": "Config Version",
+      "type": "integer"
+    },
+    "telemetry": {
+      "$ref": "#/$defs/TelemetrySettings"
+    },
+    "results": {
+      "$ref": "#/$defs/ResultsSettings"
+    },
+    "reporting": {
+      "$ref": "#/$defs/ReportingSettings"
+    },
+    "workload_defaults": {
+      "$ref": "#/$defs/WorkloadDefaults"
+    },
+    "containerlab": {
+      "$ref": "#/$defs/ContainerlabSettings"
+    },
+    "hosts": {
+      "additionalProperties": {
+        "$ref": "#/$defs/HostConfig"
+      },
+      "title": "Hosts",
+      "type": "object"
+    },
+    "credentials_file": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Credentials File"
+    }
+  },
+  "title": "FabricGymSettings",
+  "type": [
+    "object",
+    "null"
+  ]
+}

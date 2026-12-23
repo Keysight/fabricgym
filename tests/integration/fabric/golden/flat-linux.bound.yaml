@@ -1,0 +1,193 @@
+file_kind: bound_topology
+name: flat-linux
+template: flat
+params:
+  switches: 2
+  hosts_per_switch: 2
+platform: containerlab
+nodes:
+- name: switch1
+  role: leaf
+  tier: 0
+  profile: netshoot-router
+  kind: linux
+  nos_version: latest
+  interfaces:
+  - name: eth1
+    port_index: 1
+    peer: host1
+    peer_port: eth1
+    ip: 10.1.0.0
+    prefix_len: 31
+  - name: eth2
+    port_index: 2
+    peer: host2
+    peer_port: eth1
+    ip: 10.1.0.2
+    prefix_len: 31
+  global_config:
+  - sysctl -w net.ipv4.ip_forward=1
+  interface_config:
+    eth1:
+    - ip addr add {ip}/{prefix_len} dev eth1
+    eth2:
+    - ip addr add {ip}/{prefix_len} dev eth2
+  config_mode: managed
+  telemetry:
+  - netdev
+  defaults:
+    mtu: 1500
+  convergence: permissive
+- name: host1
+  role: host
+  tier: -1
+  group: switch1
+  profile: netshoot-host
+  kind: linux
+  nos_version: latest
+  interfaces:
+  - name: eth1
+    port_index: 1
+    peer: switch1
+    peer_port: eth1
+    ip: 10.1.0.1
+    prefix_len: 31
+  global_config: []
+  interface_config:
+    eth1:
+    - ip addr add {ip}/{prefix_len} dev eth1
+    - ip route del default
+    - ip route add default via {peer_ip}
+  config_mode: managed
+  telemetry:
+  - netdev
+  defaults:
+    mtu: 1500
+  convergence: permissive
+- name: host2
+  role: host
+  tier: -1
+  group: switch1
+  profile: netshoot-host
+  kind: linux
+  nos_version: latest
+  interfaces:
+  - name: eth1
+    port_index: 1
+    peer: switch1
+    peer_port: eth2
+    ip: 10.1.0.3
+    prefix_len: 31
+  global_config: []
+  interface_config:
+    eth1:
+    - ip addr add {ip}/{prefix_len} dev eth1
+    - ip route del default
+    - ip route add default via {peer_ip}
+  config_mode: managed
+  telemetry:
+  - netdev
+  defaults:
+    mtu: 1500
+  convergence: permissive
+- name: switch2
+  role: leaf
+  tier: 0
+  profile: netshoot-router
+  kind: linux
+  nos_version: latest
+  interfaces:
+  - name: eth1
+    port_index: 1
+    peer: host3
+    peer_port: eth1
+    ip: 10.1.0.4
+    prefix_len: 31
+  - name: eth2
+    port_index: 2
+    peer: host4
+    peer_port: eth1
+    ip: 10.1.0.6
+    prefix_len: 31
+  global_config:
+  - sysctl -w net.ipv4.ip_forward=1
+  interface_config:
+    eth1:
+    - ip addr add {ip}/{prefix_len} dev eth1
+    eth2:
+    - ip addr add {ip}/{prefix_len} dev eth2
+  config_mode: managed
+  telemetry:
+  - netdev
+  defaults:
+    mtu: 1500
+  convergence: permissive
+- name: host3
+  role: host
+  tier: -1
+  group: switch2
+  profile: netshoot-host
+  kind: linux
+  nos_version: latest
+  interfaces:
+  - name: eth1
+    port_index: 1
+    peer: switch2
+    peer_port: eth1
+    ip: 10.1.0.5
+    prefix_len: 31
+  global_config: []
+  interface_config:
+    eth1:
+    - ip addr add {ip}/{prefix_len} dev eth1
+    - ip route del default
+    - ip route add default via {peer_ip}
+  config_mode: managed
+  telemetry:
+  - netdev
+  defaults:
+    mtu: 1500
+  convergence: permissive
+- name: host4
+  role: host
+  tier: -1
+  group: switch2
+  profile: netshoot-host
+  kind: linux
+  nos_version: latest
+  interfaces:
+  - name: eth1
+    port_index: 1
+    peer: switch2
+    peer_port: eth2
+    ip: 10.1.0.7
+    prefix_len: 31
+  global_config: []
+  interface_config:
+    eth1:
+    - ip addr add {ip}/{prefix_len} dev eth1
+    - ip route del default
+    - ip route add default via {peer_ip}
+  config_mode: managed
+  telemetry:
+  - netdev
+  defaults:
+    mtu: 1500
+  convergence: permissive
+links:
+- src_node: switch1
+  src_port: eth1
+  dst_node: host1
+  dst_port: eth1
+- src_node: switch1
+  src_port: eth2
+  dst_node: host2
+  dst_port: eth1
+- src_node: switch2
+  src_port: eth1
+  dst_node: host3
+  dst_port: eth1
+- src_node: switch2
+  src_port: eth2
+  dst_node: host4
+  dst_port: eth1

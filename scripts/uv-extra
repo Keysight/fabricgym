@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""Add uv extras incrementally without removing already-synced ones.
+
+Detects currently active extras by checking which extra-specific packages
+are installed, then runs `uv sync` with the full set.
+
+Usage:
+    uv-extra add sql               # add one extra
+    uv-extra add analysis sql      # add multiple extras
+    uv-extra list                  # show defined extras and which are active
+    uv-extra sync                  # re-sync currently active extras (repair)
+"""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+
+
+def load_pyproject() -> dict:
+    for parent in [Path.cwd(), *Path.cwd().parents]:
+        pp = parent / "pyproject.toml"
+        if pp.exists():
+            return tomllib.loads(pp.read_text()), parent
+    print("error: no pyproject.toml found", file=sys.stderr)
+    sys.exit(1)
+
+
+def get_installed_packages() -> set[str]:
+    result = subprocess.run(["uv", "pip", "freeze"], capture_output=True, text=True, check=True)
+    pkgs = set()
+    for line in result.stdout.splitlines():
+        line = line.strip()
+        if line.startswith("-e ") or not line:
+            continue
+        name = line.split("==")[0].split(">=")[0].split("<=")[0].split("~=")[0]
+        pkgs.add(name.lower().replace("-", "_"))
+    return pkgs
+
+
+def normalize(dep: str) -> str:
+    """Extract package name from a dependency specifier."""
+    for ch in ">=<!=~[;":
+        dep = dep.split(ch)[0]
+    return dep.strip().lower().replace("-", "_")
+
+
+def detect_active_extras(extras: dict[str, list[str]], core_deps: list[str]) -> set[str]:
+    installed = get_installed_packages()
+    core_names = {normalize(d) for d in core_deps}
+
+    active = set()
+    for extra_name, extra_deps in extras.items():
+        unique_deps = {normalize(d) for d in extra_deps} - core_names
+        if not unique_deps:
+            continue
+        if unique_deps.issubset(installed):
+            active.add(extra_name)
+    return active
+
+
+def run_sync(extras: set[str], dry_run: bool = False):
+    cmd = ["uv", "sync"]
+    for e in sorted(extras):
+        cmd += ["--extra", e]
+    print(f"running: {' '.join(cmd)}")
+    if not dry_run:
+        subprocess.run(cmd, check=True)
+
+
+def main():
+    if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"):
+        print(__doc__.strip())
+        sys.exit(0)
+
+    action = sys.argv[1]
+    pyproject, _ = load_pyproject()
+    extras = pyproject.get("project", {}).get("optional-dependencies", {})
+    core_deps = pyproject.get("project", {}).get("dependencies", [])
+
+    active = detect_active_extras(extras, core_deps)
+
+    if action == "list":
+        for name in sorted(extras):
+            marker = "*" if name in active else " "
+            print(f"  [{marker}] {name}")
+        return
+
+    if action in ("add", "sync"):
+        requested = set(sys.argv[2:]) if action == "add" else set()
+        unknown = requested - set(extras)
+        if unknown:
+            print(f"error: unknown extras: {', '.join(sorted(unknown))}", file=sys.stderr)
+            print(f"available: {', '.join(sorted(extras))}", file=sys.stderr)
+            sys.exit(1)
+
+        combined = active | requested
+        if not combined:
+            print("nothing to sync (no active extras and none requested)")
+            sys.exit(0)
+
+        print(f"active extras:    {', '.join(sorted(active)) or '(none)'}")
+        if requested:
+            print(f"adding extras:    {', '.join(sorted(requested))}")
+        print(f"will sync extras: {', '.join(sorted(combined))}")
+        run_sync(combined)
+        return
+
+    if action == "remove":
+        to_remove = set(sys.argv[2:])
+        combined = active - to_remove
+        print(f"active extras:     {', '.join(sorted(active)) or '(none)'}")
+        print(f"removing extras:   {', '.join(sorted(to_remove))}")
+        print(f"will sync extras:  {', '.join(sorted(combined)) or '(none)'}")
+        run_sync(combined)
+        return
+
+    print(f"error: unknown action '{action}'. Use add, remove, list, or sync.", file=sys.stderr)
+    sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

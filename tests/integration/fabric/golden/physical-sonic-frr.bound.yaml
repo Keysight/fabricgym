@@ -1,0 +1,692 @@
+file_kind: bound_topology
+name: physical-sonic-frr
+template: clos
+params:
+  spines: 2
+  leaves: 2
+  hosts_per_leaf: 4
+  uplinks_per_spine_leaf_pair: 4
+platform: physical
+site: example-lab
+nodes:
+- name: spine1
+  role: spine
+  tier: 1
+  profile: sonic-spine-frr
+  kind: sonic
+  nos_version: '202505'
+  interfaces:
+  - name: Ethernet112
+    port_index: 1
+    peer: leaf1
+    peer_port: Ethernet112
+  - name: Ethernet116
+    port_index: 2
+    peer: leaf1
+    peer_port: Ethernet116
+  - name: Ethernet120
+    port_index: 3
+    peer: leaf1
+    peer_port: Ethernet120
+  - name: Ethernet124
+    port_index: 4
+    peer: leaf1
+    peer_port: Ethernet124
+  - name: Ethernet100
+    port_index: 5
+    peer: leaf2
+    peer_port: Ethernet100
+  - name: Ethernet104
+    port_index: 6
+    peer: leaf2
+    peer_port: Ethernet104
+  - name: Ethernet108
+    port_index: 7
+    peer: leaf2
+    peer_port: Ethernet108
+  - name: Ethernet96
+    port_index: 8
+    peer: leaf2
+    peer_port: Ethernet96
+  global_config: []
+  interface_config:
+    Ethernet112:
+    - config interface ip add Ethernet112 {ip}/{prefix_len}
+    - config interface mtu Ethernet112 9100
+    - config interface startup Ethernet112
+    Ethernet116:
+    - config interface ip add Ethernet116 {ip}/{prefix_len}
+    - config interface mtu Ethernet116 9100
+    - config interface startup Ethernet116
+    Ethernet120:
+    - config interface ip add Ethernet120 {ip}/{prefix_len}
+    - config interface mtu Ethernet120 9100
+    - config interface startup Ethernet120
+    Ethernet124:
+    - config interface ip add Ethernet124 {ip}/{prefix_len}
+    - config interface mtu Ethernet124 9100
+    - config interface startup Ethernet124
+    Ethernet100:
+    - config interface ip add Ethernet100 {ip}/{prefix_len}
+    - config interface mtu Ethernet100 9100
+    - config interface startup Ethernet100
+    Ethernet104:
+    - config interface ip add Ethernet104 {ip}/{prefix_len}
+    - config interface mtu Ethernet104 9100
+    - config interface startup Ethernet104
+    Ethernet108:
+    - config interface ip add Ethernet108 {ip}/{prefix_len}
+    - config interface mtu Ethernet108 9100
+    - config interface startup Ethernet108
+    Ethernet96:
+    - config interface ip add Ethernet96 {ip}/{prefix_len}
+    - config interface mtu Ethernet96 9100
+    - config interface startup Ethernet96
+  routing:
+  - frr-bgp
+  config_mode: managed
+  telemetry:
+  - gnmi
+  defaults:
+    mtu: 9100
+  credential_ref: sonic-admin
+  host: spine-a.example.com
+  convergence: permissive
+- name: spine2
+  role: spine
+  tier: 1
+  profile: sonic-spine-frr
+  kind: sonic
+  nos_version: '202505'
+  interfaces:
+  - name: Ethernet100
+    port_index: 1
+    peer: leaf1
+    peer_port: Ethernet100
+  - name: Ethernet104
+    port_index: 2
+    peer: leaf1
+    peer_port: Ethernet104
+  - name: Ethernet108
+    port_index: 3
+    peer: leaf1
+    peer_port: Ethernet108
+  - name: Ethernet96
+    port_index: 4
+    peer: leaf1
+    peer_port: Ethernet96
+  - name: Ethernet112
+    port_index: 5
+    peer: leaf2
+    peer_port: Ethernet112
+  - name: Ethernet116
+    port_index: 6
+    peer: leaf2
+    peer_port: Ethernet116
+  - name: Ethernet120
+    port_index: 7
+    peer: leaf2
+    peer_port: Ethernet120
+  - name: Ethernet124
+    port_index: 8
+    peer: leaf2
+    peer_port: Ethernet124
+  global_config: []
+  interface_config:
+    Ethernet100:
+    - config interface ip add Ethernet100 {ip}/{prefix_len}
+    - config interface mtu Ethernet100 9100
+    - config interface startup Ethernet100
+    Ethernet104:
+    - config interface ip add Ethernet104 {ip}/{prefix_len}
+    - config interface mtu Ethernet104 9100
+    - config interface startup Ethernet104
+    Ethernet108:
+    - config interface ip add Ethernet108 {ip}/{prefix_len}
+    - config interface mtu Ethernet108 9100
+    - config interface startup Ethernet108
+    Ethernet96:
+    - config interface ip add Ethernet96 {ip}/{prefix_len}
+    - config interface mtu Ethernet96 9100
+    - config interface startup Ethernet96
+    Ethernet112:
+    - config interface ip add Ethernet112 {ip}/{prefix_len}
+    - config interface mtu Ethernet112 9100
+    - config interface startup Ethernet112
+    Ethernet116:
+    - config interface ip add Ethernet116 {ip}/{prefix_len}
+    - config interface mtu Ethernet116 9100
+    - config interface startup Ethernet116
+    Ethernet120:
+    - config interface ip add Ethernet120 {ip}/{prefix_len}
+    - config interface mtu Ethernet120 9100
+    - config interface startup Ethernet120
+    Ethernet124:
+    - config interface ip add Ethernet124 {ip}/{prefix_len}
+    - config interface mtu Ethernet124 9100
+    - config interface startup Ethernet124
+  routing:
+  - frr-bgp
+  config_mode: managed
+  telemetry:
+  - gnmi
+  defaults:
+    mtu: 9100
+  credential_ref: sonic-admin
+  host: spine-b.example.com
+  convergence: permissive
+- name: leaf1
+  role: leaf
+  tier: 0
+  profile: sonic-leaf-frr
+  kind: sonic
+  nos_version: '202505'
+  interfaces:
+  - name: Ethernet112
+    port_index: 1
+    peer: spine1
+    peer_port: Ethernet112
+  - name: Ethernet116
+    port_index: 2
+    peer: spine1
+    peer_port: Ethernet116
+  - name: Ethernet120
+    port_index: 3
+    peer: spine1
+    peer_port: Ethernet120
+  - name: Ethernet124
+    port_index: 4
+    peer: spine1
+    peer_port: Ethernet124
+  - name: Ethernet100
+    port_index: 5
+    peer: spine2
+    peer_port: Ethernet100
+  - name: Ethernet104
+    port_index: 6
+    peer: spine2
+    peer_port: Ethernet104
+  - name: Ethernet108
+    port_index: 7
+    peer: spine2
+    peer_port: Ethernet108
+  - name: Ethernet96
+    port_index: 8
+    peer: spine2
+    peer_port: Ethernet96
+  - name: Ethernet32
+    port_index: 9
+    peer: host1
+    peer_port: eth1
+  - name: Ethernet36
+    port_index: 10
+    peer: host2
+    peer_port: eth1
+  - name: Ethernet40
+    port_index: 11
+    peer: host3
+    peer_port: eth1
+  - name: Ethernet44
+    port_index: 12
+    peer: host4
+    peer_port: eth1
+  global_config: []
+  interface_config:
+    Ethernet112:
+    - config interface ip add Ethernet112 {ip}/{prefix_len}
+    - config interface mtu Ethernet112 9100
+    - config interface startup Ethernet112
+    Ethernet116:
+    - config interface ip add Ethernet116 {ip}/{prefix_len}
+    - config interface mtu Ethernet116 9100
+    - config interface startup Ethernet116
+    Ethernet120:
+    - config interface ip add Ethernet120 {ip}/{prefix_len}
+    - config interface mtu Ethernet120 9100
+    - config interface startup Ethernet120
+    Ethernet124:
+    - config interface ip add Ethernet124 {ip}/{prefix_len}
+    - config interface mtu Ethernet124 9100
+    - config interface startup Ethernet124
+    Ethernet100:
+    - config interface ip add Ethernet100 {ip}/{prefix_len}
+    - config interface mtu Ethernet100 9100
+    - config interface startup Ethernet100
+    Ethernet104:
+    - config interface ip add Ethernet104 {ip}/{prefix_len}
+    - config interface mtu Ethernet104 9100
+    - config interface startup Ethernet104
+    Ethernet108:
+    - config interface ip add Ethernet108 {ip}/{prefix_len}
+    - config interface mtu Ethernet108 9100
+    - config interface startup Ethernet108
+    Ethernet96:
+    - config interface ip add Ethernet96 {ip}/{prefix_len}
+    - config interface mtu Ethernet96 9100
+    - config interface startup Ethernet96
+    Ethernet32:
+    - config interface ip add Ethernet32 {ip}/{prefix_len}
+    - config interface mtu Ethernet32 9100
+    - config interface startup Ethernet32
+    Ethernet36:
+    - config interface ip add Ethernet36 {ip}/{prefix_len}
+    - config interface mtu Ethernet36 9100
+    - config interface startup Ethernet36
+    Ethernet40:
+    - config interface ip add Ethernet40 {ip}/{prefix_len}
+    - config interface mtu Ethernet40 9100
+    - config interface startup Ethernet40
+    Ethernet44:
+    - config interface ip add Ethernet44 {ip}/{prefix_len}
+    - config interface mtu Ethernet44 9100
+    - config interface startup Ethernet44
+  routing:
+  - frr-bgp
+  config_mode: managed
+  telemetry:
+  - gnmi
+  defaults:
+    mtu: 9100
+  credential_ref: sonic-admin
+  host: leaf-a.example.com
+  convergence: permissive
+- name: leaf2
+  role: leaf
+  tier: 0
+  profile: sonic-leaf-frr
+  kind: sonic
+  nos_version: '202505'
+  interfaces:
+  - name: Ethernet100
+    port_index: 1
+    peer: spine1
+    peer_port: Ethernet100
+  - name: Ethernet104
+    port_index: 2
+    peer: spine1
+    peer_port: Ethernet104
+  - name: Ethernet108
+    port_index: 3
+    peer: spine1
+    peer_port: Ethernet108
+  - name: Ethernet96
+    port_index: 4
+    peer: spine1
+    peer_port: Ethernet96
+  - name: Ethernet112
+    port_index: 5
+    peer: spine2
+    peer_port: Ethernet112
+  - name: Ethernet116
+    port_index: 6
+    peer: spine2
+    peer_port: Ethernet116
+  - name: Ethernet120
+    port_index: 7
+    peer: spine2
+    peer_port: Ethernet120
+  - name: Ethernet124
+    port_index: 8
+    peer: spine2
+    peer_port: Ethernet124
+  - name: Ethernet32
+    port_index: 9
+    peer: host5
+    peer_port: eth1
+  - name: Ethernet36
+    port_index: 10
+    peer: host6
+    peer_port: eth1
+  - name: Ethernet40
+    port_index: 11
+    peer: host7
+    peer_port: eth1
+  - name: Ethernet44
+    port_index: 12
+    peer: host8
+    peer_port: eth1
+  global_config: []
+  interface_config:
+    Ethernet100:
+    - config interface ip add Ethernet100 {ip}/{prefix_len}
+    - config interface mtu Ethernet100 9100
+    - config interface startup Ethernet100
+    Ethernet104:
+    - config interface ip add Ethernet104 {ip}/{prefix_len}
+    - config interface mtu Ethernet104 9100
+    - config interface startup Ethernet104
+    Ethernet108:
+    - config interface ip add Ethernet108 {ip}/{prefix_len}
+    - config interface mtu Ethernet108 9100
+    - config interface startup Ethernet108
+    Ethernet96:
+    - config interface ip add Ethernet96 {ip}/{prefix_len}
+    - config interface mtu Ethernet96 9100
+    - config interface startup Ethernet96
+    Ethernet112:
+    - config interface ip add Ethernet112 {ip}/{prefix_len}
+    - config interface mtu Ethernet112 9100
+    - config interface startup Ethernet112
+    Ethernet116:
+    - config interface ip add Ethernet116 {ip}/{prefix_len}
+    - config interface mtu Ethernet116 9100
+    - config interface startup Ethernet116
+    Ethernet120:
+    - config interface ip add Ethernet120 {ip}/{prefix_len}
+    - config interface mtu Ethernet120 9100
+    - config interface startup Ethernet120
+    Ethernet124:
+    - config interface ip add Ethernet124 {ip}/{prefix_len}
+    - config interface mtu Ethernet124 9100
+    - config interface startup Ethernet124
+    Ethernet32:
+    - config interface ip add Ethernet32 {ip}/{prefix_len}
+    - config interface mtu Ethernet32 9100
+    - config interface startup Ethernet32
+    Ethernet36:
+    - config interface ip add Ethernet36 {ip}/{prefix_len}
+    - config interface mtu Ethernet36 9100
+    - config interface startup Ethernet36
+    Ethernet40:
+    - config interface ip add Ethernet40 {ip}/{prefix_len}
+    - config interface mtu Ethernet40 9100
+    - config interface startup Ethernet40
+    Ethernet44:
+    - config interface ip add Ethernet44 {ip}/{prefix_len}
+    - config interface mtu Ethernet44 9100
+    - config interface startup Ethernet44
+  routing:
+  - frr-bgp
+  config_mode: managed
+  telemetry:
+  - gnmi
+  defaults:
+    mtu: 9100
+  credential_ref: sonic-admin
+  host: leaf-b.example.com
+  gnmi:
+    port: 8080
+    tls_mode: mtls-verify
+    credential_ref: leaf-b-gnmi
+  convergence: permissive
+- name: host1
+  role: host
+  tier: -1
+  group: leaf1
+  profile: netshoot-host
+  kind: linux
+  nos_version: latest
+  interfaces:
+  - name: eth1
+    port_index: 1
+    peer: leaf1
+    peer_port: Ethernet32
+  global_config: []
+  interface_config:
+    eth1:
+    - ip addr add {ip}/{prefix_len} dev eth1
+    - ip route del default
+    - ip route add default via {peer_ip}
+  config_mode: managed
+  telemetry: []
+  defaults:
+    mtu: 1500
+  convergence: permissive
+- name: host2
+  role: host
+  tier: -1
+  group: leaf1
+  profile: netshoot-host
+  kind: linux
+  nos_version: latest
+  interfaces:
+  - name: eth1
+    port_index: 1
+    peer: leaf1
+    peer_port: Ethernet36
+  global_config: []
+  interface_config:
+    eth1:
+    - ip addr add {ip}/{prefix_len} dev eth1
+    - ip route del default
+    - ip route add default via {peer_ip}
+  config_mode: managed
+  telemetry: []
+  defaults:
+    mtu: 1500
+  convergence: permissive
+- name: host3
+  role: host
+  tier: -1
+  group: leaf1
+  profile: netshoot-host
+  kind: linux
+  nos_version: latest
+  interfaces:
+  - name: eth1
+    port_index: 1
+    peer: leaf1
+    peer_port: Ethernet40
+  global_config: []
+  interface_config:
+    eth1:
+    - ip addr add {ip}/{prefix_len} dev eth1
+    - ip route del default
+    - ip route add default via {peer_ip}
+  config_mode: managed
+  telemetry: []
+  defaults:
+    mtu: 1500
+  convergence: permissive
+- name: host4
+  role: host
+  tier: -1
+  group: leaf1
+  profile: netshoot-host
+  kind: linux
+  nos_version: latest
+  interfaces:
+  - name: eth1
+    port_index: 1
+    peer: leaf1
+    peer_port: Ethernet44
+  global_config: []
+  interface_config:
+    eth1:
+    - ip addr add {ip}/{prefix_len} dev eth1
+    - ip route del default
+    - ip route add default via {peer_ip}
+  config_mode: managed
+  telemetry: []
+  defaults:
+    mtu: 1500
+  convergence: permissive
+- name: host5
+  role: host
+  tier: -1
+  group: leaf2
+  profile: netshoot-host
+  kind: linux
+  nos_version: latest
+  interfaces:
+  - name: eth1
+    port_index: 1
+    peer: leaf2
+    peer_port: Ethernet32
+  global_config: []
+  interface_config:
+    eth1:
+    - ip addr add {ip}/{prefix_len} dev eth1
+    - ip route del default
+    - ip route add default via {peer_ip}
+  config_mode: managed
+  telemetry: []
+  defaults:
+    mtu: 1500
+  convergence: permissive
+- name: host6
+  role: host
+  tier: -1
+  group: leaf2
+  profile: netshoot-host
+  kind: linux
+  nos_version: latest
+  interfaces:
+  - name: eth1
+    port_index: 1
+    peer: leaf2
+    peer_port: Ethernet36
+  global_config: []
+  interface_config:
+    eth1:
+    - ip addr add {ip}/{prefix_len} dev eth1
+    - ip route del default
+    - ip route add default via {peer_ip}
+  config_mode: managed
+  telemetry: []
+  defaults:
+    mtu: 1500
+  convergence: permissive
+- name: host7
+  role: host
+  tier: -1
+  group: leaf2
+  profile: netshoot-host
+  kind: linux
+  nos_version: latest
+  interfaces:
+  - name: eth1
+    port_index: 1
+    peer: leaf2
+    peer_port: Ethernet40
+  global_config: []
+  interface_config:
+    eth1:
+    - ip addr add {ip}/{prefix_len} dev eth1
+    - ip route del default
+    - ip route add default via {peer_ip}
+  config_mode: managed
+  telemetry: []
+  defaults:
+    mtu: 1500
+  convergence: permissive
+- name: host8
+  role: host
+  tier: -1
+  group: leaf2
+  profile: netshoot-host
+  kind: linux
+  nos_version: latest
+  interfaces:
+  - name: eth1
+    port_index: 1
+    peer: leaf2
+    peer_port: Ethernet44
+  global_config: []
+  interface_config:
+    eth1:
+    - ip addr add {ip}/{prefix_len} dev eth1
+    - ip route del default
+    - ip route add default via {peer_ip}
+  config_mode: managed
+  telemetry: []
+  defaults:
+    mtu: 1500
+  convergence: permissive
+links:
+- src_node: spine1
+  src_port: Ethernet112
+  dst_node: leaf1
+  dst_port: Ethernet112
+- src_node: spine1
+  src_port: Ethernet116
+  dst_node: leaf1
+  dst_port: Ethernet116
+- src_node: spine1
+  src_port: Ethernet120
+  dst_node: leaf1
+  dst_port: Ethernet120
+- src_node: spine1
+  src_port: Ethernet124
+  dst_node: leaf1
+  dst_port: Ethernet124
+- src_node: spine1
+  src_port: Ethernet100
+  dst_node: leaf2
+  dst_port: Ethernet100
+- src_node: spine1
+  src_port: Ethernet104
+  dst_node: leaf2
+  dst_port: Ethernet104
+- src_node: spine1
+  src_port: Ethernet108
+  dst_node: leaf2
+  dst_port: Ethernet108
+- src_node: spine1
+  src_port: Ethernet96
+  dst_node: leaf2
+  dst_port: Ethernet96
+- src_node: spine2
+  src_port: Ethernet100
+  dst_node: leaf1
+  dst_port: Ethernet100
+- src_node: spine2
+  src_port: Ethernet104
+  dst_node: leaf1
+  dst_port: Ethernet104
+- src_node: spine2
+  src_port: Ethernet108
+  dst_node: leaf1
+  dst_port: Ethernet108
+- src_node: spine2
+  src_port: Ethernet96
+  dst_node: leaf1
+  dst_port: Ethernet96
+- src_node: spine2
+  src_port: Ethernet112
+  dst_node: leaf2
+  dst_port: Ethernet112
+- src_node: spine2
+  src_port: Ethernet116
+  dst_node: leaf2
+  dst_port: Ethernet116
+- src_node: spine2
+  src_port: Ethernet120
+  dst_node: leaf2
+  dst_port: Ethernet120
+- src_node: spine2
+  src_port: Ethernet124
+  dst_node: leaf2
+  dst_port: Ethernet124
+- src_node: leaf1
+  src_port: Ethernet32
+  dst_node: host1
+  dst_port: eth1
+- src_node: leaf1
+  src_port: Ethernet36
+  dst_node: host2
+  dst_port: eth1
+- src_node: leaf1
+  src_port: Ethernet40
+  dst_node: host3
+  dst_port: eth1
+- src_node: leaf1
+  src_port: Ethernet44
+  dst_node: host4
+  dst_port: eth1
+- src_node: leaf2
+  src_port: Ethernet32
+  dst_node: host5
+  dst_port: eth1
+- src_node: leaf2
+  src_port: Ethernet36
+  dst_node: host6
+  dst_port: eth1
+- src_node: leaf2
+  src_port: Ethernet40
+  dst_node: host7
+  dst_port: eth1
+- src_node: leaf2
+  src_port: Ethernet44
+  dst_node: host8
+  dst_port: eth1

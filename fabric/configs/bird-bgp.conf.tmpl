@@ -1,0 +1,23 @@
+---
+file_kind: config_template
+name: bird-bgp
+config_path: /etc/bird.conf
+start_command: bird
+constants:
+  asn_base: 65001
+expand:
+  peer_configs:
+    over: fabric_peers
+    template:
+      - "protocol bgp {peer_name} { local as {local_asn}; neighbor {peer_ip} as {peer_asn}; ipv4 { import all; export all; }; }"
+---
+# BIRD eBGP config for CLOS fabrics.
+# Each node gets a unique ASN (asn_base + node_index).
+# Leaves advertise host subnets via "protocol direct".
+# Spines relay routes between leaves.
+log syslog all;
+router id {router_id};
+protocol device {}
+protocol kernel { ipv4 { export all; }; }
+protocol direct { ipv4; }
+{peer_configs}

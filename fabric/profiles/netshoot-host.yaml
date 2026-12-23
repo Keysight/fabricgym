@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../schemas/profile.json
+file_kind: profile
+name: netshoot-host
+kind: linux
+nos_version: "latest"
+nos_interface_naming: "eth{n}"
+defaults:
+  mtu: 1500
+host_link_config:
+  - "ip addr add {ip}/{prefix_len} dev {interface}"
+  - "ip route del default"
+  - "ip route add default via {peer_ip}"

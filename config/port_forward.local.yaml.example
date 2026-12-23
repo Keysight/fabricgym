@@ -1,0 +1,35 @@
+# FabricGym port-forward local configuration
+#
+# Copy this to port_forward.local.yaml beside it and edit the copy:
+#
+#   cp config/port_forward.local.yaml.example config/port_forward.local.yaml
+#
+# port_forward.local.yaml is personal and never committed or shipped. Its hosts
+# and overrides are merged over port_forward.yaml, which defines the services
+# and their standard ports.
+
+# The hosts to forward telemetry services from, keyed by host name. The SSH
+# target for each comes from fabricgym.local.yaml (its hosts section).
+hosts:
+  # A remote dev host, every service, ports shifted by 100 so they don't clash
+  # with a stack on this machine (prometheus 9190, fabricgym_exporter 9208).
+  dev-host.example.com:
+    services: all
+    offset: 100
+
+  # A second dev host, shifted further.
+  # dev-host-2.example.com:
+  #   services: all
+  #   offset: 200
+
+  # A lab host, one service only, at its standard port (9108).
+  # lab-host.example.com:
+  #   services: [fabricgym_exporter]
+
+# Per-host, per-service ports, where an offset isn't enough. An override wins
+# over the host's offset for that service.
+overrides: {}
+  # lab-host.example.com:
+  #   fabricgym_exporter:
+  #     local: 19108
+  #     remote: 9108

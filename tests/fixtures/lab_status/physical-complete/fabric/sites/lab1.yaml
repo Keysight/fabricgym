@@ -1,0 +1,10 @@
+site: lab1
+where: physical
+credentials: lab1
+inventory:
+  credentials: switch-admin
+  spines: [spine1.example.com]
+  leaves: [leaf1.example.com, leaf2.example.com]
+  hosts: [10.0.0.1, 10.0.0.2]
+nodes:
+  leaf2: { gnmi: { port: 8080, credential_ref: leaf-gnmi } }

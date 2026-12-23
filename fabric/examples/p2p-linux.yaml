@@ -1,0 +1,7 @@
+# Contract fixture — pinned by tests/integration/fabric; edits require
+# FABRICGYM_UPDATE_GOLDEN=1 golden regen + review.
+fabric: p2p-linux
+topology: point_to_point
+size: { hosts: 2 }
+roles:
+  host: { nos: linux }

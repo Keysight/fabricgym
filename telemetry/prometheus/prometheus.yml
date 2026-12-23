@@ -1,0 +1,29 @@
+global:
+  # 15s default avoids hammering the polling gnmi_exporter (which serializes
+  # `gnmic get` calls per target and can take several seconds for a cold
+  # cache). Override per-job below if you need finer granularity.
+  scrape_interval: 15s
+  scrape_timeout: 10s
+rule_files:
+  - /etc/prometheus/recording_rules.yml
+# Scrape jobs FabricGym generates per run (the gnmic collector's). Mounted from
+# telemetry/prometheus/scrape.d/, which FabricGym creates before the stack starts.
+scrape_config_files:
+  - /etc/prometheus/scrape.d/*.yml
+scrape_configs:
+  # Prometheus runs on the compose bridge network. Reach sibling services
+  # (exporters) by their compose service name; reach host-networked
+  # processes (gnmic --network host) via host.docker.internal, which
+  # docker-compose.yml maps to host-gateway.
+  - job_name: 'fabricgym_exporter'
+    static_configs:
+      - targets: ['fabricgym_exporter:9108']
+  # The gnmic job is not here: FabricGym writes it into scrape.d/ for each run,
+  # at telemetry.scrape_interval_sec (1 s by default) for Subscribe-mode gnmic
+  # and 15 s for the polling gnmi_exporter, whose `gnmic get` cache rebuild can
+  # take 12 s or more (see SCRAPE_CONFIG_DIR in fabricgym/_infrastructure/telemetry).
+  # Site-specific scrape jobs (an exporter on a specific host, a fabric
+  # emulator's metrics endpoint, etc.) belong in a local override file rather than in
+  # this committed default. Add them in
+  # telemetry/prometheus/prometheus.local.yml or via prometheus_remote_write
+  # against your deployment.

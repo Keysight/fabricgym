@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../schemas/profile.json
+file_kind: profile
+name: sonic-spine-frr
+kind: sonic
+nos_version: "202505"
+nos_interface_naming:
+  format: "Ethernet{n}"
+  start: 0
+  stride: 4
+defaults:
+  mtu: 9100
+fabric_link_config:
+  - "config interface ip add {interface} {ip}/{prefix_len}"
+  - "config interface mtu {interface} {mtu}"
+  - "config interface startup {interface}"
+routing: frr-bgp

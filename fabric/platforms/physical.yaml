@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../schemas/platform.json
+file_kind: platform
+name: physical
+deployer: physical
+# Bound topologies for physical labs adopt their L3 plan from the live fabric
+# (see https://keysight.github.io/fabricgym/contributing/design/addressing.html#why-verify).
+# A site `addressing.mode: allocate` deploys the plan build stamped
+# (see https://keysight.github.io/fabricgym/contributing/design/addressing.html#allocator-scope).
+addressing:
+  source: adopt
+role_defaults:
+  spine: {nos: sonic, version: "202012", routing: frr-bgp}
+  leaf: {nos: sonic, version: "202012", routing: frr-bgp}
+  host: {nos: linux}
+# Installed NOS plugins contribute their kinds' mappings by deployer, so every
+# `deployer: physical` platform gets them whatever its `name:` (the SONiC
+# package supplies `sonic`).
+# An entry written here for a kind replaces the plugin's entry for that kind as a
+# whole (no field-by-field merge): to change an image or a login, copy the whole
+# entry from the plugin's kind_mappings.yaml (fabricgym/sonic/data/ for SONiC)
+# and edit the copy.
+kind_mappings:
+  linux:
+    config_method: ssh
+    telemetry: none

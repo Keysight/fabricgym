@@ -1,0 +1,78 @@
+# Dependency updates.
+#
+# Python: the native `uv` ecosystem, not `pip`. It reads and rewrites uv.lock
+# alongside pyproject.toml; the `pip` ecosystem does not understand uv.lock
+# and would leave the lockfile stale, which `uv sync --locked` in CI then
+# rejects. docs-tools/ is a path dependency resolved in the root uv.lock, so
+# the root entry covers it.
+#
+# Not covered, bump by hand:
+#  - just in .github/actions/setup/action.yml (a version plus its sha256);
+#  - Go and md2html (setup action `go-version`, docs.just `md2html_version`);
+#  - images named in Python code or in YAML that is not a Dockerfile or
+#    Compose file: the clab image (CONTAINERLAB_IMAGE), gnmic (GNMIC_IMAGE, also
+#    pinned in the Compose file and exporter Dockerfile Dependabot does bump),
+#    netshoot (fabric/platforms/containerlab.yaml). tests/unit/test_packaging.py
+#    fails when one image carries two versions, so a Dependabot bump of gnmic
+#    needs GNMIC_IMAGE raised in the same PR.
+#  - the python base images (ignored below): they follow the interpreter pins
+#    (.python-version, 3.13 in the plugins), and a new CPython waits on wheels
+#    such as grpcio. Their tags name only the minor version, so each update
+#    Dependabot could offer is a new interpreter.
+version: 2
+
+updates:
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    groups:
+      # One PR for the dev tools; runtime dependencies stay one per PR so a
+      # break is easy to pin on its cause.
+      # The uv ecosystem classes the `dev` dependency group as development
+      # dependencies: its first run opened one dev-tools PR of 9 updates
+      # (Keysight/fabricgym-rc #8, 2026-12-08).
+      dev-tools:
+        dependency-type: development
+    commit-message:
+      prefix: "build(deps)"
+
+  # The composite actions under .github/actions are not found from / alone.
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/setup
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "ci(deps)"
+
+  # Dockerfiles: the gNMI exporter and the install-test base.
+  - package-ecosystem: docker
+    directories:
+      - /telemetry/gnmi-exporter
+      - /tests/install
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "build(deps)"
+    # Python images move with the interpreter, by hand: see the top of this file.
+    ignore:
+      - dependency-name: python
+
+  # Compose files: the telemetry stack and the attached-mode stack.
+  - package-ecosystem: docker-compose
+    directories:
+      - /telemetry
+      - /telemetry/attached
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "build(deps)"
+    # Python images move with the interpreter, by hand: see the top of this file.
+    ignore:
+      - dependency-name: python

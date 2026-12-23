@@ -1,0 +1,26 @@
+# Kind mappings the NX-OS NOS contributes to each platform, keyed by the
+# platform's deployer (its `deployer:`), then kind: every platform a deployer
+# realizes gets them, whatever the file's `name:` (a lab's label for it).
+# A platform file's own entry for a kind replaces the one here
+# (spec: platforms and defaults). Loaded by fabricgym.nxos's NOS definition.
+# containerlab names these ports by alias (Ethernet1/1); netdev needs alias
+# translation first.
+containerlab:
+  nxos-9300v:
+    image_template: "vrnetlab/cisco_n9kv:9300-lite.{nos_version}"
+    config_method: startup_config
+    telemetry: none
+    clab_kind: cisco_n9kv
+    boot_delay: 0
+    resources:
+      memory: "6gb"
+      cpu: 2
+  nxos-9500v:
+    image_template: "vrnetlab/cisco_n9kv:9500-lite.{nos_version}"
+    config_method: startup_config
+    telemetry: none
+    clab_kind: cisco_n9kv
+    boot_delay: 0
+    resources:
+      memory: "6gb"
+      cpu: 2

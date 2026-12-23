@@ -1,0 +1,9 @@
+# Contract fixture — pinned by tests/integration/fabric; edits require
+# FABRICGYM_UPDATE_GOLDEN=1 golden regen + review. Pairs with the site fixture
+# fabric/examples/sites/example-nic-host.yaml:
+#   fabricgym fabric build nic-host-linux --site example-nic-host
+fabric: nic-host-linux
+topology: point_to_point
+size: { hosts: 2 }
+roles:
+  host: { nos: linux }

@@ -1,0 +1,73 @@
+{
+  "schema_version": "0.4.0",
+  "id": 1,
+  "run_id": "2026-02-10T10-30-45",
+  "run_name": "trial-a",
+  "topology": {
+    "name": "clos-8h",
+    "type": "containerlab",
+    "measured_bandwidth_gbps": 100.0
+  },
+  "workload": {
+    "kind": "traffic",
+    "traffic_pattern": "pairs",
+    "repetitions": 5
+  },
+  "metrics": {
+    "type": "sweep",
+    "sweep_results": [
+      {
+        "message_size_mb": 256,
+        "repetitions": 5,
+        "jct_mean": 1.094,
+        "jct_std": 0.08,
+        "jct_cv_pct": 7.3,
+        "ci_95_lower": 0.995,
+        "ci_95_upper": 1.193,
+        "passes_repeatability": true,
+        "jct_median": 1.07,
+        "effective_bandwidth_gbps": 45.5,
+        "bandwidth_utilization_pct": 45.5,
+        "total_data_transferred_bytes": 3221225472,
+        "jct_samples": [1.01, 1.05, 1.07, 1.12, 1.22]
+      },
+      {
+        "message_size_mb": 1024,
+        "repetitions": 5,
+        "jct_mean": 3.5,
+        "jct_std": 0.25,
+        "jct_cv_pct": 7.1,
+        "ci_95_lower": 3.19,
+        "ci_95_upper": 3.81,
+        "passes_repeatability": true,
+        "jct_median": 3.45,
+        "effective_bandwidth_gbps": 72.0,
+        "bandwidth_utilization_pct": 72.0,
+        "total_data_transferred_bytes": 12884901888,
+        "jct_samples": [3.2, 3.35, 3.45, 3.7, 3.8]
+      },
+      {
+        "message_size_mb": 4096,
+        "repetitions": 5,
+        "jct_mean": 12.5,
+        "jct_std": 0.4,
+        "jct_cv_pct": 3.2,
+        "ci_95_lower": 12.0,
+        "ci_95_upper": 13.0,
+        "passes_repeatability": true,
+        "jct_median": 12.5,
+        "effective_bandwidth_gbps": 95.5,
+        "bandwidth_utilization_pct": 95.5,
+        "total_data_transferred_bytes": 51539607552,
+        "jct_samples": [12.0, 12.3, 12.5, 12.8, 13.1]
+      }
+    ],
+    "fct_samples": [12.0, 12.3, 12.5, 12.8, 13.1]
+  },
+  "tags": {
+    "workload": "trafficgen",
+    "traffic_pattern": "pairs",
+    "fabric": "clos",
+    "hosts": 8
+  }
+}

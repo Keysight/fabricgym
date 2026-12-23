@@ -1,0 +1,8 @@
+site: tgen1
+where: physical-l2
+credentials: lab-store
+inventory:
+  credentials: switch-admin
+  spines: [spine1.example.com]
+  leaves: [leaf1.example.com]
+  chassis: { kind: tgen-x, host: tgen1.example.com, credentials: tgen-admin }

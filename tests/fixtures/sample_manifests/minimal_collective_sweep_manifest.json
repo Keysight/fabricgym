@@ -1,0 +1,26 @@
+{
+  "topology": {
+    "name": "clos-4h",
+    "measured_bandwidth_gbps": 100.0
+  },
+  "metrics": {
+    "type": "sweep",
+    "sweep_results": [
+      {
+        "message_size_mb": 256,
+        "repetitions": 5,
+        "effective_bandwidth_gbps": 40.0
+      },
+      {
+        "message_size_mb": 1024,
+        "repetitions": 5,
+        "effective_bandwidth_gbps": 65.0
+      },
+      {
+        "message_size_mb": 4096,
+        "repetitions": 5,
+        "effective_bandwidth_gbps": 88.0
+      }
+    ]
+  }
+}

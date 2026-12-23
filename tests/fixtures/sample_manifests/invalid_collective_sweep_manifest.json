@@ -1,0 +1,17 @@
+{
+  "topology": {
+    "name": "bad-fabric"
+  },
+  "metrics": {
+    "type": "sweep",
+    "sweep_results": [
+      {
+        "message_size_mb": 256,
+        "repetitions": 2,
+        "jct_mean": 1.0,
+        "effective_bandwidth_gbps": 45.5,
+        "bandwidth_utilization_pct": 45.5
+      }
+    ]
+  }
+}

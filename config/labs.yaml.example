@@ -1,0 +1,16 @@
+# FabricGym lab directories
+#
+# Copy to: config/labs.yaml
+#
+# List each lab repo ROOT. fabric/ is implied: a lab's files live in
+# <root>/fabric/{specs,sites,bound,deployed,profiles,...}. This repo's own
+# ./fabric (the shipped library) is always searched; never list it.
+#
+# Names resolve by uniqueness, not order: a label found in two places is an
+# error that shows the shortest path that tells them apart. Each command reads
+# one lab plus the library, and writes next to its input. init/import write to
+# the only lab, or to --lab-dir <root> when several are listed.
+#
+# lab_dirs:
+#   - ~/path/to/lab-a-fabricgym
+#   - ~/path/to/lab-b-fabricgym

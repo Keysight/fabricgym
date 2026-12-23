@@ -1,0 +1,17 @@
+groups:
+  - name: pfc_aggregation
+    interval: 30s
+    rules:
+      # Aggregate per-priority PFC pause-frame counters (from physical SONiC
+      # via gnmic + COUNTERS_DB) into the OpenConfig-style names that the
+      # report's prepare_pfc_statistics already pattern-matches against. See
+      # https://keysight.github.io/fabricgym/contributing/design/telemetry.html#pfc-recording-rules for the rationale.
+      # Group by (source, interface): `source` is the gnmic per-target name
+      # (= switch logical name), and `interface` is injected by per-port
+      # event-add-tag processors in _build_subscribe_config_sonic. The
+      # `target` label is constant ("COUNTERS_DB") for these series, so it
+      # carries no per-switch information.
+      - record: interfaces_interface_ethernet_state_counters_in_mac_pause_frames
+        expr: sum by (source, interface) (fabricgym_pfc_in_priority_pkts)
+      - record: interfaces_interface_ethernet_state_counters_out_mac_pause_frames
+        expr: sum by (source, interface) (fabricgym_pfc_out_priority_pkts)

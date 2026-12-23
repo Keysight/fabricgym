@@ -1,0 +1,708 @@
+{
+  "format": 2,
+  "fabricgym_version": "1.0.0",
+  "part_pattern": "[^/@.\\-][^/@.]*",
+  "resolution": {
+    "unique_across": [
+      "lab",
+      "workspace"
+    ]
+  },
+  "exit_codes": {
+    "plugin_namespace_changed": 4
+  },
+  "lab_dir": {
+    "fabric_subdir": "fabric",
+    "create": [
+      "specs",
+      "sites",
+      "credentials",
+      "profiles",
+      "configs",
+      "bound",
+      "deployed"
+    ]
+  },
+  "installation_files": [
+    {
+      "id": "labs",
+      "path": "config/labs.yaml",
+      "schema": "config/schemas/labs.json",
+      "lab_list": {
+        "key": "lab_dirs",
+        "relative_to": "workspace",
+        "expand_user": true,
+        "requires_subdir": "fabric",
+        "refuses": [
+          "nesting",
+          "duplicates"
+        ]
+      }
+    },
+    {
+      "id": "settings",
+      "path": "config/fabricgym.yaml",
+      "schema": "config/schemas/fabricgym.json"
+    },
+    {
+      "id": "settings-local",
+      "path": "config/fabricgym.local.yaml",
+      "schema": "config/schemas/fabricgym.json"
+    },
+    {
+      "id": "port-forward",
+      "path": "config/port_forward.yaml",
+      "schema": "config/schemas/port_forward.json"
+    },
+    {
+      "id": "port-forward-local",
+      "path": "config/port_forward.local.yaml",
+      "schema": "config/schemas/port_forward.json"
+    }
+  ],
+  "lab_commands": {
+    "choices": {
+      "argv": [
+        "lab",
+        "choices",
+        "--lab-dir",
+        "{lab}",
+        "--json"
+      ],
+      "effect": "local"
+    },
+    "status": {
+      "argv": [
+        "lab",
+        "status",
+        "--lab-dir",
+        "{lab}",
+        "--json"
+      ],
+      "effect": "local"
+    },
+    "init": {
+      "argv": [
+        "lab",
+        "init",
+        "--type",
+        "{type}",
+        "--lab-dir",
+        "{lab}"
+      ],
+      "effect": "local"
+    },
+    "remove": {
+      "argv": [
+        "lab",
+        "remove",
+        "{path}",
+        "--lab-dir",
+        "{lab}"
+      ],
+      "effect": "local"
+    }
+  },
+  "kinds": [
+    {
+      "kind": "site-discovered",
+      "origin": "generated",
+      "shared": false,
+      "schema": "fabric/schemas/site_discovered.json",
+      "patterns": [
+        {
+          "path": "sites/{site}.discovered.yaml"
+        }
+      ],
+      "producer": {
+        "argv": [
+          "fabric",
+          "discover",
+          "{fabric}",
+          "--site",
+          "{site}",
+          "--apply",
+          "--lab-dir",
+          "{lab}",
+          [
+            "--credentials",
+            "{credentials}"
+          ]
+        ],
+        "effect": "reads-lab",
+        "placeholders": {
+          "credentials": {
+            "from": "field",
+            "kind": "site",
+            "field": "credentials",
+            "optional": true
+          }
+        }
+      },
+      "secrets": []
+    },
+    {
+      "kind": "site",
+      "origin": "authored",
+      "shared": false,
+      "schema": "fabric/schemas/site.json",
+      "patterns": [
+        {
+          "path": "sites/{site}.yaml"
+        },
+        {
+          "path": "examples/sites/{site}.yaml"
+        }
+      ],
+      "references": [
+        {
+          "path": "where",
+          "kind": "platform"
+        },
+        {
+          "path": "credentials",
+          "kind": "credentials"
+        },
+        {
+          "path": "inventory/credentials",
+          "kind": "credentials",
+          "entry_of": "credentials"
+        },
+        {
+          "path": "inventory/chassis/credentials",
+          "kind": "credentials",
+          "entry_of": "credentials"
+        },
+        {
+          "path": "nodes/*/credential_ref",
+          "kind": "credentials",
+          "entry_of": "credentials"
+        },
+        {
+          "path": "nodes/*/gnmi/credential_ref",
+          "kind": "credentials",
+          "entry_of": "credentials"
+        }
+      ],
+      "choices": [
+        {
+          "path": "where",
+          "source": "platforms"
+        },
+        {
+          "path": "inventory/chassis/kind",
+          "source": "chassis-kinds"
+        },
+        {
+          "path": "credentials",
+          "source": "files:credentials"
+        },
+        {
+          "path": "inventory/credentials",
+          "source": "entries:credentials"
+        },
+        {
+          "path": "inventory/chassis/credentials",
+          "source": "entries:credentials"
+        },
+        {
+          "path": "nodes/*/credential_ref",
+          "source": "entries:credentials"
+        },
+        {
+          "path": "nodes/*/gnmi/credential_ref",
+          "source": "entries:credentials"
+        }
+      ],
+      "scaffold": {
+        "argv": [
+          "fabric",
+          "init",
+          "--site",
+          "{site}",
+          "--lab-dir",
+          "{lab}",
+          [
+            "--where",
+            "{where}"
+          ],
+          [
+            "--endpoints",
+            "{endpoints}"
+          ]
+        ],
+        "effect": "local",
+        "placeholders": {
+          "where": {
+            "from": "user",
+            "label": "Platform",
+            "pattern": "^[a-z0-9-]+$",
+            "optional": true
+          },
+          "endpoints": {
+            "from": "user",
+            "label": "Endpoints",
+            "pattern": "^[a-z0-9-]+$",
+            "optional": true
+          }
+        }
+      },
+      "secrets": []
+    },
+    {
+      "kind": "fabric-spec",
+      "origin": "authored",
+      "shared": false,
+      "schema": "fabric/schemas/fabric.json",
+      "patterns": [
+        {
+          "path": "specs/{fabric}.yaml"
+        },
+        {
+          "path": "examples/{fabric}.yaml"
+        }
+      ],
+      "references": [
+        {
+          "path": "defaults/profile",
+          "kind": "profile"
+        },
+        {
+          "path": "roles/*/profile",
+          "kind": "profile"
+        },
+        {
+          "path": "nodes/*/profile",
+          "kind": "profile"
+        }
+      ],
+      "choices": [
+        {
+          "path": "topology",
+          "source": "templates"
+        },
+        {
+          "path": "defaults/nos",
+          "source": "nos"
+        },
+        {
+          "path": "roles/*/nos",
+          "source": "nos"
+        },
+        {
+          "path": "nodes/*/nos",
+          "source": "nos"
+        },
+        {
+          "path": "defaults/profile",
+          "source": "files:profile"
+        },
+        {
+          "path": "roles/*/profile",
+          "source": "files:profile"
+        },
+        {
+          "path": "nodes/*/profile",
+          "source": "files:profile"
+        }
+      ],
+      "scaffold": {
+        "argv": [
+          "fabric",
+          "init",
+          "{fabric}",
+          "--lab-dir",
+          "{lab}"
+        ],
+        "effect": "local"
+      },
+      "secrets": []
+    },
+    {
+      "kind": "bound-topology",
+      "origin": "generated",
+      "shared": false,
+      "schema": "fabric/schemas/bound_topology.json",
+      "patterns": [
+        {
+          "path": "bound/{fabric}@{site}.yaml"
+        },
+        {
+          "path": "bound/{fabric}.yaml",
+          "defaults": {
+            "site": "local"
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "kind": "fabric-spec",
+          "by": "parts"
+        },
+        {
+          "kind": "site",
+          "by": "parts"
+        },
+        {
+          "kind": "site-discovered",
+          "by": "parts",
+          "optional": true
+        }
+      ],
+      "references": [
+        {
+          "path": "credentials",
+          "kind": "credentials"
+        }
+      ],
+      "producer": {
+        "argv": [
+          "fabric",
+          "build",
+          "{fabric}",
+          "--site",
+          "{site}",
+          "--lab-dir",
+          "{lab}",
+          [
+            "--name",
+            "{name}"
+          ]
+        ],
+        "effect": "local",
+        "placeholders": {
+          "name": {
+            "from": "field",
+            "kind": "bound-topology",
+            "field": "name",
+            "optional": true
+          }
+        }
+      },
+      "preview": {
+        "argv": [
+          "fabric",
+          "build",
+          "{fabric}",
+          "--site",
+          "{site}",
+          "--lab-dir",
+          "{lab}",
+          [
+            "--name",
+            "{name}"
+          ],
+          "--print"
+        ],
+        "effect": "local",
+        "placeholders": {
+          "name": {
+            "from": "field",
+            "kind": "bound-topology",
+            "field": "name",
+            "optional": true
+          }
+        }
+      },
+      "staleness": {
+        "argv": [
+          "fabric",
+          "build-status",
+          "--lab-dir",
+          "{lab}"
+        ],
+        "batch": true
+      },
+      "choices": [
+        {
+          "path": "credentials",
+          "source": "files:credentials"
+        }
+      ],
+      "secrets": []
+    },
+    {
+      "kind": "deployed-topology",
+      "origin": "generated",
+      "shared": false,
+      "schema": "fabric/schemas/deployed_topology.json",
+      "patterns": [
+        {
+          "path": "deployed/{fabric}@{site}.yaml"
+        },
+        {
+          "path": "deployed/{fabric}.yaml",
+          "defaults": {
+            "site": "local"
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "kind": "bound-topology",
+          "by": "parts"
+        },
+        {
+          "kind": "bound-topology",
+          "by": "hash",
+          "field": "bound_source_hash"
+        }
+      ],
+      "producer": {
+        "argv": [
+          "fabric",
+          "deploy",
+          "-t",
+          "{label}",
+          "-o",
+          "{label}",
+          "--lab-dir",
+          "{lab}",
+          [
+            "--ssh-host",
+            "{ssh_host}"
+          ]
+        ],
+        "effect": "changes-lab",
+        "placeholders": {
+          "ssh_host": {
+            "from": "user",
+            "label": "SSH host (platforms deployed to one host)",
+            "pattern": "^[A-Za-z0-9_.@:-]+$",
+            "optional": true
+          }
+        },
+        "needs_acceptance": {
+          "exit_code": 3,
+          "add_argv": [
+            "--yes"
+          ]
+        }
+      },
+      "staleness": {
+        "by": "hash",
+        "field": "bound_source_hash"
+      },
+      "teardown": {
+        "argv": [
+          "cleanup",
+          "fabric",
+          "-t",
+          "{label}",
+          "--lab-dir",
+          "{lab}"
+        ],
+        "effect": "tears-down",
+        "plan": [
+          "cleanup",
+          "fabric",
+          "-t",
+          "{label}",
+          "--lab-dir",
+          "{lab}",
+          "--plan"
+        ]
+      },
+      "forget": {
+        "argv": [
+          "cleanup",
+          "fabric",
+          "-t",
+          "{label}",
+          "--forget",
+          "--yes",
+          "--lab-dir",
+          "{lab}"
+        ],
+        "effect": "local",
+        "plan": [
+          "cleanup",
+          "fabric",
+          "-t",
+          "{label}",
+          "--forget",
+          "--lab-dir",
+          "{lab}",
+          "--plan"
+        ]
+      },
+      "secrets": []
+    },
+    {
+      "kind": "credentials",
+      "origin": "authored",
+      "shared": true,
+      "schema": "fabric/schemas/credentials.json",
+      "patterns": [
+        {
+          "path": "credentials/{name}.yaml"
+        }
+      ],
+      "choices": [
+        {
+          "path": "credentials/*/method",
+          "source": "credential-methods"
+        }
+      ],
+      "scaffold": {
+        "argv": [
+          "credentials",
+          "init",
+          "{name}",
+          "--lab-dir",
+          "{lab}"
+        ],
+        "effect": "local"
+      },
+      "secrets": [
+        "credentials/*/password",
+        "credentials/*/passphrase"
+      ]
+    },
+    {
+      "kind": "profile",
+      "origin": "authored",
+      "shared": true,
+      "schema": "fabric/schemas/profile.json",
+      "patterns": [
+        {
+          "path": "profiles/{name}.yaml"
+        }
+      ],
+      "choices": [
+        {
+          "path": "kind",
+          "source": "nos-kinds"
+        }
+      ],
+      "secrets": []
+    },
+    {
+      "kind": "platform",
+      "origin": "authored",
+      "shared": true,
+      "schema": "fabric/schemas/platform.json",
+      "patterns": [
+        {
+          "path": "platforms/{name}.yaml"
+        }
+      ],
+      "secrets": []
+    },
+    {
+      "kind": "config-template",
+      "origin": "authored",
+      "shared": true,
+      "schema": null,
+      "patterns": [
+        {
+          "path": "configs/{name}.conf.tmpl"
+        }
+      ],
+      "secrets": []
+    },
+    {
+      "kind": "binding",
+      "origin": "authored",
+      "shared": false,
+      "schema": "fabric/schemas/binding.json",
+      "patterns": [
+        {
+          "path": "bindings/{name}.yaml"
+        }
+      ],
+      "secrets": []
+    },
+    {
+      "kind": "physical-inventory",
+      "origin": "authored",
+      "shared": false,
+      "schema": "fabric/schemas/physical_inventory.json",
+      "patterns": [
+        {
+          "path": "inventories/{name}.yaml"
+        }
+      ],
+      "secrets": []
+    }
+  ],
+  "shipped": [
+    "config/fabricgym.local.yaml.example",
+    "config/fabricgym.yaml",
+    "config/labs.yaml.example",
+    "config/port_forward.local.yaml.example",
+    "config/port_forward.yaml",
+    "config/schemas/fabricgym.json",
+    "config/schemas/labs.json",
+    "config/schemas/port_forward.json",
+    "fabric/configs/README.md",
+    "fabric/configs/bird-bgp-fast.conf.tmpl",
+    "fabric/configs/bird-bgp.conf.tmpl",
+    "fabric/configs/frr-bgp.conf.tmpl",
+    "fabric/configs/nxos-bgp.conf.tmpl",
+    "fabric/configs/nxos-rocev2-qos.conf.tmpl",
+    "fabric/configs/sonic-rocev2-lossless.md",
+    "fabric/examples/README.md",
+    "fabric/examples/containerlab-linux-bgp.yaml",
+    "fabric/examples/containerlab-linux-static.yaml",
+    "fabric/examples/containerlab-mixed-hosts.yaml",
+    "fabric/examples/containerlab-nxos-roce.yaml",
+    "fabric/examples/containerlab-sonic-bgp-bird.yaml",
+    "fabric/examples/containerlab-sonic-frr.yaml",
+    "fabric/examples/containerlab-sonic-vm-frr.yaml",
+    "fabric/examples/flat-linux.yaml",
+    "fabric/examples/hosts-only-gpu-rack.yaml",
+    "fabric/examples/link-failure-clos.yaml",
+    "fabric/examples/nic-host-linux.yaml",
+    "fabric/examples/p2p-linux.yaml",
+    "fabric/examples/physical-l2-aresone.yaml",
+    "fabric/examples/physical-sonic-frr.yaml",
+    "fabric/examples/sites/example-aresone-lab.yaml",
+    "fabric/examples/sites/example-gpu-rack.yaml",
+    "fabric/examples/sites/example-lab.yaml",
+    "fabric/examples/sites/example-nic-host.yaml",
+    "fabric/platforms/containerlab.yaml",
+    "fabric/platforms/nic-host.yaml",
+    "fabric/platforms/physical-l2.yaml",
+    "fabric/platforms/physical.yaml",
+    "fabric/profiles/keysight-aresone-host.yaml",
+    "fabric/profiles/netshoot-host.yaml",
+    "fabric/profiles/netshoot-router-bgp-fast.yaml",
+    "fabric/profiles/netshoot-router-bgp.yaml",
+    "fabric/profiles/netshoot-router.yaml",
+    "fabric/profiles/nxos-leaf-roce.yaml",
+    "fabric/profiles/nxos-spine-roce.yaml",
+    "fabric/profiles/sonic-leaf-bgp.yaml",
+    "fabric/profiles/sonic-leaf-frr.yaml",
+    "fabric/profiles/sonic-leaf.yaml",
+    "fabric/profiles/sonic-spine-bgp.yaml",
+    "fabric/profiles/sonic-spine-frr.yaml",
+    "fabric/profiles/sonic-spine.yaml",
+    "fabric/profiles/sonic-vm-leaf-frr.yaml",
+    "fabric/profiles/sonic-vm-spine-frr.yaml",
+    "fabric/schemas/binding.json",
+    "fabric/schemas/bound_topology.json",
+    "fabric/schemas/credentials.json",
+    "fabric/schemas/deployed_topology.json",
+    "fabric/schemas/fabric.json",
+    "fabric/schemas/physical_inventory.json",
+    "fabric/schemas/platform.json",
+    "fabric/schemas/profile.json",
+    "fabric/schemas/site.json",
+    "fabric/schemas/site_discovered.json",
+    "telemetry/attached/.env.example",
+    "telemetry/attached/README.md",
+    "telemetry/attached/docker-compose.yml",
+    "telemetry/attached/prometheus.yml",
+    "telemetry/docker-compose.yml",
+    "telemetry/exporters/README.md",
+    "telemetry/exporters/exporter_guards.py",
+    "telemetry/exporters/fabricgym_exporter.py",
+    "telemetry/gnmi-exporter/Dockerfile",
+    "telemetry/gnmi-exporter/gnmi_exporter.py",
+    "telemetry/netdev-exporter/Dockerfile",
+    "telemetry/netdev-exporter/netdev_exporter.py",
+    "telemetry/prometheus/prometheus.yml",
+    "telemetry/prometheus/recording_rules.yml"
+  ]
+}

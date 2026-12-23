@@ -1,0 +1,11 @@
+# A rack of GPU servers whose switches FabricGym does not manage: hosts only,
+# no links (https://keysight.github.io/fabricgym/contributing/design/fabric-model.html#hosts-only-fabrics).
+# Pairs with fabric/examples/sites/example-gpu-rack.yaml:
+#   fabricgym fabric build hosts-only-gpu-rack --site example-gpu-rack
+fabric: hosts-only-gpu-rack
+topology: explicit
+graph:
+  nodes:
+    - { name: gpu01, role: host }
+    - { name: gpu02, role: host }
+  links: []

@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../schemas/profile.json
+file_kind: profile
+name: sonic-vm-leaf-frr
+kind: sonic-vm
+nos_version: "202511"
+nos_interface_naming:
+  format: "Ethernet{n}"
+  start: 0
+  stride: 4
+defaults:
+  mtu: 9100
+# Every VM boots as `sonic`; LLDP neighbors (and so `fabric discover` and
+# drift checks) tell the switches apart only by hostname. Runs after the
+# prepare step's `config reload`, which would otherwise undo it.
+global_config:
+  - "config hostname {node_name}"
+fabric_link_config:
+  - "config interface ip add {interface} {ip}/{prefix_len}"
+  - "config interface mtu {interface} {mtu}"
+  - "config interface startup {interface}"
+host_link_config:
+  - "config interface ip add {interface} {ip}/{prefix_len}"
+  - "config interface mtu {interface} {mtu}"
+  - "config interface startup {interface}"
+routing: frr-bgp

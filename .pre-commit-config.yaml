@@ -1,0 +1,43 @@
+fail_fast: true
+# ruff runs on every commit; the slower gates run on push. `just setup-hooks`
+# installs both hook types.
+default_install_hook_types: [pre-commit, pre-push]
+
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+
+  - repo: local
+    hooks:
+      - id: mypy
+        name: mypy
+        entry: .venv/bin/mypy fabricgym/ tests/ --explicit-package-bases
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+      - id: unit-tests
+        name: unit tests
+        entry: .venv/bin/pytest tests/unit/ -x -q --no-header --tb=short --no-cov
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+      - id: schema-check
+        name: schema freshness
+        entry: bash -c 'uv run python scripts/generate_schemas.py > /dev/null && git diff --exit-code fabric/schemas/ config/schemas/ fabricgym-schema.json'
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+      - id: docs-check
+        name: docs gates
+        entry: bash -c 'just docs::check > /dev/null'
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]

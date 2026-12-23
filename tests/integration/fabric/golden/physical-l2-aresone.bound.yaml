@@ -1,0 +1,428 @@
+file_kind: bound_topology
+name: physical-l2-aresone
+template: clos
+params:
+  spines: 2
+  leaves: 2
+  hosts_per_leaf: 4
+platform: physical-l2
+site: example-aresone-lab
+nodes:
+- name: spine1
+  role: spine
+  tier: 1
+  profile: sonic-spine
+  kind: sonic
+  nos_version: '202505'
+  interfaces:
+  - name: Ethernet0
+    port_index: 1
+    peer: leaf1
+    peer_port: Ethernet0
+  - name: Ethernet4
+    port_index: 2
+    peer: leaf2
+    peer_port: Ethernet4
+  global_config:
+  - sysctl -w net.ipv4.ip_forward=1
+  interface_config:
+    Ethernet0:
+    - ip addr add {ip}/{prefix_len} dev Ethernet0
+    - ip link set Ethernet0 mtu 9000
+    Ethernet4:
+    - ip addr add {ip}/{prefix_len} dev Ethernet4
+    - ip link set Ethernet4 mtu 9000
+  config_mode: managed
+  telemetry:
+  - gnmi
+  defaults:
+    mtu: 9000
+  credential_ref: sonic-admin
+  host: spine-a.example.com
+  control_address: 192.0.2.10
+  convergence: permissive
+- name: spine2
+  role: spine
+  tier: 1
+  profile: sonic-spine
+  kind: sonic
+  nos_version: '202505'
+  interfaces:
+  - name: Ethernet0
+    port_index: 1
+    peer: leaf1
+    peer_port: Ethernet8
+  - name: Ethernet4
+    port_index: 2
+    peer: leaf2
+    peer_port: Ethernet0
+  global_config:
+  - sysctl -w net.ipv4.ip_forward=1
+  interface_config:
+    Ethernet0:
+    - ip addr add {ip}/{prefix_len} dev Ethernet0
+    - ip link set Ethernet0 mtu 9000
+    Ethernet4:
+    - ip addr add {ip}/{prefix_len} dev Ethernet4
+    - ip link set Ethernet4 mtu 9000
+  config_mode: managed
+  telemetry:
+  - gnmi
+  defaults:
+    mtu: 9000
+  credential_ref: sonic-admin
+  host: spine-b.example.com
+  convergence: permissive
+- name: leaf1
+  role: leaf
+  tier: 0
+  profile: sonic-leaf
+  kind: sonic
+  nos_version: '202505'
+  interfaces:
+  - name: Ethernet0
+    port_index: 1
+    peer: spine1
+    peer_port: Ethernet0
+  - name: Ethernet8
+    port_index: 2
+    peer: spine2
+    peer_port: Ethernet0
+  - name: Ethernet32
+    port_index: 3
+    peer: host1
+    peer_port: 1.1.1
+  - name: Ethernet36
+    port_index: 4
+    peer: host2
+    peer_port: 1.1.2
+  - name: Ethernet40
+    port_index: 5
+    peer: host3
+    peer_port: 1.2.1
+  - name: Ethernet44
+    port_index: 6
+    peer: host4
+    peer_port: 1.2.2
+  global_config:
+  - sysctl -w net.ipv4.ip_forward=1
+  interface_config:
+    Ethernet0:
+    - ip addr add {ip}/{prefix_len} dev Ethernet0
+    - ip link set Ethernet0 mtu 9000
+    Ethernet8:
+    - ip addr add {ip}/{prefix_len} dev Ethernet8
+    - ip link set Ethernet8 mtu 9000
+    Ethernet32:
+    - ip addr add {ip}/{prefix_len} dev Ethernet32
+    - ip link set Ethernet32 up
+    Ethernet36:
+    - ip addr add {ip}/{prefix_len} dev Ethernet36
+    - ip link set Ethernet36 up
+    Ethernet40:
+    - ip addr add {ip}/{prefix_len} dev Ethernet40
+    - ip link set Ethernet40 up
+    Ethernet44:
+    - ip addr add {ip}/{prefix_len} dev Ethernet44
+    - ip link set Ethernet44 up
+  config_mode: managed
+  telemetry:
+  - gnmi
+  defaults:
+    mtu: 9000
+  credential_ref: sonic-admin
+  host: leaf-a.example.com
+  convergence: permissive
+- name: leaf2
+  role: leaf
+  tier: 0
+  profile: sonic-leaf
+  kind: sonic
+  nos_version: '202505'
+  interfaces:
+  - name: Ethernet4
+    port_index: 1
+    peer: spine1
+    peer_port: Ethernet4
+  - name: Ethernet0
+    port_index: 2
+    peer: spine2
+    peer_port: Ethernet4
+  - name: Ethernet32
+    port_index: 3
+    peer: host5
+    peer_port: 1.3.1
+  - name: Ethernet36
+    port_index: 4
+    peer: host6
+    peer_port: 1.3.2
+  - name: Ethernet40
+    port_index: 5
+    peer: host7
+    peer_port: 1.4.1
+  - name: Ethernet44
+    port_index: 6
+    peer: host8
+    peer_port: 1.4.2
+  global_config:
+  - sysctl -w net.ipv4.ip_forward=1
+  interface_config:
+    Ethernet4:
+    - ip addr add {ip}/{prefix_len} dev Ethernet4
+    - ip link set Ethernet4 mtu 9000
+    Ethernet0:
+    - ip addr add {ip}/{prefix_len} dev Ethernet0
+    - ip link set Ethernet0 mtu 9000
+    Ethernet32:
+    - ip addr add {ip}/{prefix_len} dev Ethernet32
+    - ip link set Ethernet32 up
+    Ethernet36:
+    - ip addr add {ip}/{prefix_len} dev Ethernet36
+    - ip link set Ethernet36 up
+    Ethernet40:
+    - ip addr add {ip}/{prefix_len} dev Ethernet40
+    - ip link set Ethernet40 up
+    Ethernet44:
+    - ip addr add {ip}/{prefix_len} dev Ethernet44
+    - ip link set Ethernet44 up
+  config_mode: managed
+  telemetry:
+  - gnmi
+  defaults:
+    mtu: 9000
+  credential_ref: sonic-admin
+  host: leaf-b.example.com
+  convergence: permissive
+- name: host1
+  role: host
+  tier: -1
+  group: leaf1
+  profile: keysight-aresone-host
+  kind: ixos
+  nos_version: 26.1.0
+  interfaces:
+  - name: 1.1.1
+    port_index: 1
+    peer: leaf1
+    peer_port: Ethernet32
+    l1_speed_mode: 100g_pam4_rs_fec
+  global_config: []
+  interface_config: {}
+  config_mode: managed
+  telemetry: []
+  defaults:
+    mtu: 9100
+  credential_ref: aresone-admin
+  host: aresone1.example.com
+  lldp_advisory: true
+  convergence: permissive
+- name: host2
+  role: host
+  tier: -1
+  group: leaf1
+  profile: keysight-aresone-host
+  kind: ixos
+  nos_version: 26.1.0
+  interfaces:
+  - name: 1.1.2
+    port_index: 1
+    peer: leaf1
+    peer_port: Ethernet36
+    l1_speed_mode: 100g_pam4_rs_fec
+  global_config: []
+  interface_config: {}
+  config_mode: managed
+  telemetry: []
+  defaults:
+    mtu: 9100
+  credential_ref: aresone-admin
+  host: aresone1.example.com
+  lldp_advisory: true
+  convergence: permissive
+- name: host3
+  role: host
+  tier: -1
+  group: leaf1
+  profile: keysight-aresone-host
+  kind: ixos
+  nos_version: 26.1.0
+  interfaces:
+  - name: 1.2.1
+    port_index: 1
+    peer: leaf1
+    peer_port: Ethernet40
+    l1_speed_mode: 100g_pam4_rs_fec
+  global_config: []
+  interface_config: {}
+  config_mode: managed
+  telemetry: []
+  defaults:
+    mtu: 9100
+  credential_ref: aresone-admin
+  host: aresone1.example.com
+  lldp_advisory: true
+  convergence: permissive
+- name: host4
+  role: host
+  tier: -1
+  group: leaf1
+  profile: keysight-aresone-host
+  kind: ixos
+  nos_version: 26.1.0
+  interfaces:
+  - name: 1.2.2
+    port_index: 1
+    peer: leaf1
+    peer_port: Ethernet44
+    l1_speed_mode: 100g_pam4_rs_fec
+  global_config: []
+  interface_config: {}
+  config_mode: managed
+  telemetry: []
+  defaults:
+    mtu: 9100
+  credential_ref: aresone-admin
+  host: aresone1.example.com
+  lldp_advisory: true
+  convergence: permissive
+- name: host5
+  role: host
+  tier: -1
+  group: leaf2
+  profile: keysight-aresone-host
+  kind: ixos
+  nos_version: 26.1.0
+  interfaces:
+  - name: 1.3.1
+    port_index: 1
+    peer: leaf2
+    peer_port: Ethernet32
+    l1_speed_mode: 100g_pam4_rs_fec
+  global_config: []
+  interface_config: {}
+  config_mode: managed
+  telemetry: []
+  defaults:
+    mtu: 9100
+  credential_ref: aresone-admin
+  host: aresone1.example.com
+  lldp_advisory: true
+  convergence: permissive
+- name: host6
+  role: host
+  tier: -1
+  group: leaf2
+  profile: keysight-aresone-host
+  kind: ixos
+  nos_version: 26.1.0
+  interfaces:
+  - name: 1.3.2
+    port_index: 1
+    peer: leaf2
+    peer_port: Ethernet36
+    l1_speed_mode: 100g_pam4_rs_fec
+  global_config: []
+  interface_config: {}
+  config_mode: managed
+  telemetry: []
+  defaults:
+    mtu: 9100
+  credential_ref: aresone-admin
+  host: aresone1.example.com
+  lldp_advisory: true
+  convergence: permissive
+- name: host7
+  role: host
+  tier: -1
+  group: leaf2
+  profile: keysight-aresone-host
+  kind: ixos
+  nos_version: 26.1.0
+  interfaces:
+  - name: 1.4.1
+    port_index: 1
+    peer: leaf2
+    peer_port: Ethernet40
+    l1_speed_mode: 100g_pam4_rs_fec
+  global_config: []
+  interface_config: {}
+  config_mode: managed
+  telemetry: []
+  defaults:
+    mtu: 9100
+  credential_ref: aresone-admin
+  host: aresone1.example.com
+  lldp_advisory: true
+  convergence: permissive
+- name: host8
+  role: host
+  tier: -1
+  group: leaf2
+  profile: keysight-aresone-host
+  kind: ixos
+  nos_version: 26.1.0
+  interfaces:
+  - name: 1.4.2
+    port_index: 1
+    peer: leaf2
+    peer_port: Ethernet44
+    l1_speed_mode: 100g_pam4_rs_fec
+  global_config: []
+  interface_config: {}
+  config_mode: managed
+  telemetry: []
+  defaults:
+    mtu: 9100
+  credential_ref: aresone-admin
+  host: aresone1.example.com
+  lldp_advisory: true
+  convergence: permissive
+links:
+- src_node: spine1
+  src_port: Ethernet0
+  dst_node: leaf1
+  dst_port: Ethernet0
+- src_node: spine1
+  src_port: Ethernet4
+  dst_node: leaf2
+  dst_port: Ethernet4
+- src_node: spine2
+  src_port: Ethernet0
+  dst_node: leaf1
+  dst_port: Ethernet8
+- src_node: spine2
+  src_port: Ethernet4
+  dst_node: leaf2
+  dst_port: Ethernet0
+- src_node: leaf1
+  src_port: Ethernet32
+  dst_node: host1
+  dst_port: 1.1.1
+- src_node: leaf1
+  src_port: Ethernet36
+  dst_node: host2
+  dst_port: 1.1.2
+- src_node: leaf1
+  src_port: Ethernet40
+  dst_node: host3
+  dst_port: 1.2.1
+- src_node: leaf1
+  src_port: Ethernet44
+  dst_node: host4
+  dst_port: 1.2.2
+- src_node: leaf2
+  src_port: Ethernet32
+  dst_node: host5
+  dst_port: 1.3.1
+- src_node: leaf2
+  src_port: Ethernet36
+  dst_node: host6
+  dst_port: 1.3.2
+- src_node: leaf2
+  src_port: Ethernet40
+  dst_node: host7
+  dst_port: 1.4.1
+- src_node: leaf2
+  src_port: Ethernet44
+  dst_node: host8
+  dst_port: 1.4.2

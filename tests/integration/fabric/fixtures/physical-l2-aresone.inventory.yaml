@@ -1,0 +1,33 @@
+file_kind: physical_inventory
+name: physical-l2-aresone-test
+defaults:
+  credentials: sonic-admin
+  kind: sonic
+nodes:
+  spine-a: { role: spine, host: spine-a.example.com }
+  spine-b: { role: spine, host: spine-b.example.com }
+  leaf-a:  { role: leaf,  host: leaf-a.example.com }
+  leaf-b:  { role: leaf,  host: leaf-b.example.com }
+  aresone-p1: { role: host, kind: ixos, credentials: aresone-admin, chassis: aresone1, host: aresone1.example.com, ports: ["1.1.1"] }
+  aresone-p2: { role: host, kind: ixos, credentials: aresone-admin, chassis: aresone1, host: aresone1.example.com, ports: ["1.1.2"] }
+  aresone-p3: { role: host, kind: ixos, credentials: aresone-admin, chassis: aresone1, host: aresone1.example.com, ports: ["1.2.1"] }
+  aresone-p4: { role: host, kind: ixos, credentials: aresone-admin, chassis: aresone1, host: aresone1.example.com, ports: ["1.2.2"] }
+  aresone-p5: { role: host, kind: ixos, credentials: aresone-admin, chassis: aresone1, host: aresone1.example.com, ports: ["1.3.1"] }
+  aresone-p6: { role: host, kind: ixos, credentials: aresone-admin, chassis: aresone1, host: aresone1.example.com, ports: ["1.3.2"] }
+  aresone-p7: { role: host, kind: ixos, credentials: aresone-admin, chassis: aresone1, host: aresone1.example.com, ports: ["1.4.1"] }
+  aresone-p8: { role: host, kind: ixos, credentials: aresone-admin, chassis: aresone1, host: aresone1.example.com, ports: ["1.4.2"] }
+links:
+  # spine-leaf uplinks (1 per pair)
+  - { a: [spine-a, Ethernet0],  b: [leaf-a, Ethernet0] }
+  - { a: [spine-a, Ethernet4],  b: [leaf-b, Ethernet4] }
+  - { a: [spine-b, Ethernet0],  b: [leaf-a, Ethernet8] }
+  - { a: [spine-b, Ethernet4],  b: [leaf-b, Ethernet0] }
+  # host-leaf links (aresone-p1..p4 -> leaf-a, aresone-p5..p8 -> leaf-b)
+  - { a: [leaf-a, Ethernet32], b: [aresone-p1, 1.1.1] }
+  - { a: [leaf-a, Ethernet36], b: [aresone-p2, 1.1.2] }
+  - { a: [leaf-a, Ethernet40], b: [aresone-p3, 1.2.1] }
+  - { a: [leaf-a, Ethernet44], b: [aresone-p4, 1.2.2] }
+  - { a: [leaf-b, Ethernet32], b: [aresone-p5, 1.3.1] }
+  - { a: [leaf-b, Ethernet36], b: [aresone-p6, 1.3.2] }
+  - { a: [leaf-b, Ethernet40], b: [aresone-p7, 1.4.1] }
+  - { a: [leaf-b, Ethernet44], b: [aresone-p8, 1.4.2] }

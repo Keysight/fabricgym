@@ -1,0 +1,9 @@
+# Pairs with fabric/examples/hosts-only-gpu-rack.yaml. Hosts bound by IP skip
+# the deploy's hostname check; bind by name to keep it.
+site: example-gpu-rack
+where: physical-l2
+inventory:
+  credentials: gpu-admin
+  hosts:
+    - { name: gpu01.example.com, ip: 192.0.2.21 }
+    - { name: gpu02.example.com, ip: 192.0.2.22 }

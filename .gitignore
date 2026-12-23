@@ -1,0 +1,78 @@
+
+results/
+.fabricgym/
+*.pyc
+__pycache__/
+*.log
+.env
+.claude/
+.idea/
+.vscode/
+.venv/
+containerlab/clab-*/
+config/*.local*
+# ...but a template of one is shipped and tracked.
+!config/*.local*.example
+fabric/credentials/*.yaml
+# Legacy lab-dirs file: no longer read, but a clone's real one must not become committable.
+fabric/fabric.local.yaml
+config/labs.yaml
+.fabricgym_init_done
+.fabricgym_validated
+.fabricgym_comp_cache/
+
+# Test coverage
+.coverage
+coverage.json
+htmlcov/
+.entire/
+report_output/
+tmp/
+.pytest-clab-tmp/
+
+# Physical inventories — local state, not committed. Reference inventories
+# (*.example.yaml) are exempted so docs/onboarding samples stay in the repo.
+fabric/inventories/*.yaml
+!fabric/inventories/*.example.yaml
+.DS_Store
+
+# Built documentation site
+build/
+
+# Generated into the workspace's telemetry/ by FabricGym at run time
+telemetry/gnmic.yaml
+telemetry/prometheus/scrape.d/
+
+# The in-wheel NOS packages' shipped files live in fabricgym/sonic/data and
+# fabricgym/nxos/data; in a clone, setup/refresh (and
+# the test run) copies them to these workspace paths. Each is listed with the
+# <name>.shipped file a refresh leaves beside a copy you edited; a file of your own
+# (fabric/profiles/sonic-lab.yaml) is not ignored.
+fabric/configs/frr-bgp.conf.tmpl
+fabric/configs/frr-bgp.conf.tmpl.shipped
+fabric/configs/sonic-rocev2-lossless.md
+fabric/configs/sonic-rocev2-lossless.md.shipped
+fabric/profiles/sonic-leaf-bgp.yaml
+fabric/profiles/sonic-leaf-bgp.yaml.shipped
+fabric/profiles/sonic-leaf-frr.yaml
+fabric/profiles/sonic-leaf-frr.yaml.shipped
+fabric/profiles/sonic-leaf.yaml
+fabric/profiles/sonic-leaf.yaml.shipped
+fabric/profiles/sonic-spine-bgp.yaml
+fabric/profiles/sonic-spine-bgp.yaml.shipped
+fabric/profiles/sonic-spine-frr.yaml
+fabric/profiles/sonic-spine-frr.yaml.shipped
+fabric/profiles/sonic-spine.yaml
+fabric/profiles/sonic-spine.yaml.shipped
+fabric/profiles/sonic-vm-leaf-frr.yaml
+fabric/profiles/sonic-vm-leaf-frr.yaml.shipped
+fabric/profiles/sonic-vm-spine-frr.yaml
+fabric/profiles/sonic-vm-spine-frr.yaml.shipped
+fabric/configs/nxos-bgp.conf.tmpl
+fabric/configs/nxos-bgp.conf.tmpl.shipped
+fabric/configs/nxos-rocev2-qos.conf.tmpl
+fabric/configs/nxos-rocev2-qos.conf.tmpl.shipped
+fabric/profiles/nxos-leaf-roce.yaml
+fabric/profiles/nxos-leaf-roce.yaml.shipped
+fabric/profiles/nxos-spine-roce.yaml
+fabric/profiles/nxos-spine-roce.yaml.shipped

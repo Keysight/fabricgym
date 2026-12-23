@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../schemas/profile.json
+file_kind: profile
+name: sonic-spine-bgp
+kind: sonic
+nos_version: "202505"
+nos_interface_naming: "eth{n}"
+defaults:
+  mtu: 9000
+fabric_link_config:
+  - "ip addr add {ip}/{prefix_len} dev {interface}"
+  - "ip link set {interface} mtu {mtu}"
+global_config:
+  - "sysctl -w net.ipv4.ip_forward=1"
+routing: bird-bgp

@@ -1,0 +1,62 @@
+# golden: the host-specific modeline line is omitted
+file_kind: bound_topology
+name: f
+template: point_to_point
+params:
+  hosts: 2
+platform: containerlab
+site: s2
+plugins: {}
+addressing_source: adopt
+nodes:
+- name: host1
+  role: host
+  tier: 0
+  profile: netshoot-host
+  kind: linux
+  nos_version: latest
+  interfaces:
+  - name: eth1
+    port_index: 1
+    peer: host2
+    peer_port: eth1
+  global_config: []
+  interface_config:
+    eth1:
+    - ip addr add {ip}/{prefix_len} dev eth1
+    - ip route del default
+    - ip route add default via {peer_ip}
+  config_mode: managed
+  telemetry:
+  - netdev
+  defaults:
+    mtu: 1500
+  convergence: permissive
+- name: host2
+  role: host
+  tier: 0
+  profile: netshoot-host
+  kind: linux
+  nos_version: latest
+  interfaces:
+  - name: eth1
+    port_index: 1
+    peer: host1
+    peer_port: eth1
+  global_config: []
+  interface_config:
+    eth1:
+    - ip addr add {ip}/{prefix_len} dev eth1
+    - ip route del default
+    - ip route add default via {peer_ip}
+  config_mode: managed
+  telemetry:
+  - netdev
+  defaults:
+    mtu: 1500
+  convergence: permissive
+links:
+- src_node: host1
+  src_port: eth1
+  dst_node: host2
+  dst_port: eth1

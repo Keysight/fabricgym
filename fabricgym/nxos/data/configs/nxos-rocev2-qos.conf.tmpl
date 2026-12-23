@@ -1,0 +1,155 @@
+---
+file_kind: config_template
+name: nxos-rocev2-qos
+config_method: inline
+constants:
+  ecmp_seed: 55555
+  mtu: 9216
+  mtu_lossless: 9214
+  ecn_host_min_kb: 750
+  ecn_host_max_kb: 2000
+  ecn_fabric_min_kb: 7000
+  ecn_fabric_max_kb: 20000
+  nodrop_pool: 190
+  drop_pool: 20
+  headroom_pool: 60
+  headroom_tiers:
+    - {speed: 100G, monitor: 1500, exceed: 800, drop: 1800}
+    - {speed: 200G, monitor: 187, exceed: 100, drop: 225}
+    - {speed: 400G, monitor: 375, exceed: 200, drop: 450}
+    - {speed: 800G, monitor: 750, exceed: 400, drop: 900}
+expand:
+  headroom_entries:
+    over: headroom_tiers
+    template:
+      - "  port-speed {speed} monitor-threshold {monitor} exceed-threshold {exceed} drop-threshold {drop}"
+---
+! NX-OS RoCEv2 QoS — Cisco recommended profile (Spectrum-X)
+!
+! Covers: features, classification, PFC, ECN, buffer tuning, DLB,
+! ECMP hashing, COPP. Per-interface QoS (PFC mode, service-policy
+! bindings) lives in the device profile's fabric_link_config /
+! host_link_config.
+
+! --- Feature Enables ---
+
+feature bgp
+feature bfd
+feature lldp
+feature lacp
+feature udld
+feature interface-vlan
+
+! --- Control Plane Policing ---
+
+copp profile strict
+
+! --- Traffic Classification (DSCP -> qos-group) ---
+
+class-map type qos match-all gpu_direct
+  match dscp 26
+class-map type qos match-all rdma_storage
+  match dscp 40
+class-map type qos match-all network_mgmt
+  match dscp 16
+class-map type qos match-all network_control
+  match dscp 48
+class-map type qos match-all best-effort
+
+! --- QoS Input Policy ---
+
+policy-map type qos rdma_storage
+  class gpu_direct
+    set qos-group 3
+  class rdma_storage
+    set qos-group 2
+  class network_mgmt
+    set qos-group 1
+  class network_control
+    set qos-group 7
+  class class-default
+    set qos-group 0
+
+! --- Network QoS (PFC + MTU per traffic class) ---
+
+class-map type network-qos gpu_direct
+  match qos-group 3
+class-map type network-qos rdma_storage
+  match qos-group 2
+class-map type network-qos network_mgmt
+  match qos-group 1
+class-map type network-qos network_control
+  match qos-group 7
+class-map type network-qos best-effort
+  match qos-group 0
+
+policy-map type network-qos rocev2
+  class type network-qos gpu_direct
+    mtu {mtu_lossless}
+    pause pfc-cos 3
+  class type network-qos rdma_storage
+    mtu {mtu_lossless}
+    pause pfc-cos 2
+  class type network-qos network_mgmt
+    mtu {mtu}
+  class type network-qos network_control
+    mtu {mtu}
+  class type network-qos c-8q-nq-default
+    mtu {mtu}
+
+system qos
+  service-policy type network-qos rocev2
+  service-policy type qos input rdma_storage
+  service-policy type queuing output fabric_queuing
+
+! --- Queuing: Host-Facing (conservative ECN thresholds) ---
+
+policy-map type queuing host_queuing
+  class type queuing c-out-8q-q7
+    priority level 1
+  class type queuing c-out-8q-q3
+    bandwidth remaining percent 50
+    random-detect minimum-threshold {ecn_host_min_kb} kbytes maximum-threshold {ecn_host_max_kb} kbytes drop-probability 5 weight 0 ecn
+  class type queuing c-out-8q-q2
+    bandwidth remaining percent 40
+  class type queuing c-out-8q-q1
+    bandwidth remaining percent 5
+  class type queuing c-out-8q-q-default
+    bandwidth remaining percent 5
+
+! --- Queuing: Fabric-Facing (deeper buffers for multi-hop) ---
+
+policy-map type queuing fabric_queuing
+  class type queuing c-out-8q-q7
+    priority level 1
+  class type queuing c-out-8q-q3
+    bandwidth remaining percent 90
+    random-detect minimum-threshold {ecn_fabric_min_kb} kbytes maximum-threshold {ecn_fabric_max_kb} kbytes drop-probability 5 weight 0 ecn
+  class type queuing c-out-8q-q2
+    bandwidth remaining percent 0
+  class type queuing c-out-8q-q1
+    bandwidth remaining percent 5
+  class type queuing c-out-8q-q-default
+    bandwidth remaining percent 5
+
+! --- Buffer Pool + Headroom ---
+
+hardware qos pool nodrop-size {nodrop_pool} drop-size {drop_pool} headroom-size {headroom_pool}
+
+hardware qos headroom
+{headroom_entries}
+
+! --- Dynamic Load Balancing ---
+
+hardware profile dlb
+  decay-factor 1
+  sampling-interval 1000
+  dlb-interface all
+
+! --- Spectrum-X ---
+
+hardware profile spectrum-x
+
+! --- RoCEv2-Aware ECMP Hashing ---
+
+ip load-sharing address source-destination port source-destination rocev2 queuepair universal-id {ecmp_seed}

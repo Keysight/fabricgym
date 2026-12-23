@@ -1,0 +1,21 @@
+{
+  "title": "LabDirs",
+  "description": "The lab repositories FabricGym searches besides its own fabric/ library. Each entry under `lab_dirs` is a lab root; its fabric/ directory is implied.\n\nAn empty file means all defaults.",
+  "type": [
+    "object",
+    "null"
+  ],
+  "properties": {
+    "lab_dirs": {
+      "type": "array",
+      "description": "Lab repository roots, not their fabric/ subdirectories. A relative entry resolves against the workspace and `~` expands to the home directory. Every root must contain a fabric/ directory. Entries must not repeat, and no root may contain another or the workspace.",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "\\S",
+        "description": "Path to a lab root, e.g. `~/labs/lab1` or `../lab2`. Not blank."
+      }
+    }
+  },
+  "additionalProperties": false
+}

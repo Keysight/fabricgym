@@ -1,0 +1,353 @@
+{
+  "$defs": {
+    "GnmiConfig": {
+      "additionalProperties": false,
+      "description": "Per-device gNMI **connection** config (port, TLS mode, credential ref) threaded through `BoundNode.gnmi` / `DeployedNode.gnmi`. Distinct from `telemetry.GnmicCollectorConfig`, which is the collector's own typed config covering *all* targets at once.\n\nThe collector dials `DeployedNode.control_address` on `port`. A node with\nno `gnmi` falls back to its kind's default port over plaintext. The two\nmTLS modes need `credential_ref`; unknown keys are rejected so a typo\nfails at load.",
+      "properties": {
+        "port": {
+          "description": "TCP port of the device's gNMI server.",
+          "title": "Port",
+          "type": "integer"
+        },
+        "tls_mode": {
+          "$ref": "#/$defs/GnmiTlsMode",
+          "default": "insecure",
+          "description": "Transport security for the connection; defaults to plaintext."
+        },
+        "credential_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Name of a gnmi_mtls credential in the credential store holding the client certificate and key. Required for the mTLS modes; ignored otherwise.",
+          "title": "Credential Ref"
+        }
+      },
+      "required": [
+        "port"
+      ],
+      "title": "GnmiConfig",
+      "type": "object"
+    },
+    "GnmiTlsMode": {
+      "description": "TLS mode for a gNMI connection: insecure, skip-verify, mtls-skip-verify, or mtls-verify.",
+      "enum": [
+        "insecure",
+        "skip-verify",
+        "mtls-skip-verify",
+        "mtls-verify"
+      ],
+      "title": "GnmiTlsMode",
+      "type": "string"
+    },
+    "InventoryDefaults": {
+      "properties": {
+        "kind": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Kind"
+        },
+        "credentials": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Credentials"
+        }
+      },
+      "title": "InventoryDefaults",
+      "type": "object"
+    },
+    "InventoryLink": {
+      "description": "A symmetric cable between two physical ports.",
+      "properties": {
+        "a": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "A",
+          "type": "array"
+        },
+        "b": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "B",
+          "type": "array"
+        }
+      },
+      "required": [
+        "a",
+        "b"
+      ],
+      "title": "InventoryLink",
+      "type": "object"
+    },
+    "InventoryNode": {
+      "properties": {
+        "role": {
+          "$ref": "#/$defs/NodeRole"
+        },
+        "host": {
+          "title": "Host",
+          "type": "string"
+        },
+        "control_address": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Control Address"
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Kind"
+        },
+        "credentials": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Credentials"
+        },
+        "vrf_per_interface": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vrf Per Interface"
+        },
+        "chassis": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Chassis"
+        },
+        "ports": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Ports",
+          "type": "array"
+        },
+        "l1_speed_mode": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "L1 Speed Mode"
+        },
+        "gnmi": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GnmiConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "role",
+        "host"
+      ],
+      "title": "InventoryNode",
+      "type": "object"
+    },
+    "InventoryNodeGroup": {
+      "description": "Homogeneous chassis-sibling template; expanded into `nodes` at discover time.\n\nUse a group when every port on a chassis shares the same role/kind/credentials\nand only the chassis port_id differs. `fabricgym fabric discover` reads the\nchassis-side LLDP table, finds peers whose sysname matches this group, and\nmaterializes one InventoryNode per observed port_id with key\n``{group_key}-{port_id with . -> -}``.\n\n`host` must be a name whose first DNS label is the chassis's LLDP sysname\n(the cable-discovery resolver matches chassis peers that way). When the\nreal connection target is an IP, set `sysname:` \u2014 expansion will use it as\nthe expanded nodes' `host` and you rely on `/etc/hosts` or DNS to resolve\nthat name to the IP, the same trick the explicit `nodes:` form uses.\n\n`chassis` is the tag propagated onto every expanded node so the\ncable-discovery resolver recognizes them as chassis siblings. It defaults\nto the group key when omitted; set it explicitly only when two groups\nneed to share one chassis tag (rare).\n\n`port_count` is the number of chassis ports to materialize. Expansion\nfails if the chassis has fewer cabled ports than that (can't conjure\ncabling); when the chassis has more, the first `port_count` ports in\nnatural-numeric order are used and the rest are reported as skipped\nin the returned messages \u2014 this lets you run reduced-scale experiments\nagainst the same cabling. For per-port overrides\n(`vrf_per_interface`, `l1_speed_mode`, a custom key), drop down to explicit\n`nodes:` entries instead \u2014 groups are for homogeneous setups only.",
+      "properties": {
+        "role": {
+          "$ref": "#/$defs/NodeRole"
+        },
+        "host": {
+          "title": "Host",
+          "type": "string"
+        },
+        "sysname": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sysname"
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Kind"
+        },
+        "credentials": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Credentials"
+        },
+        "chassis": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Chassis"
+        },
+        "port_count": {
+          "exclusiveMinimum": 0,
+          "title": "Port Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "role",
+        "host",
+        "port_count"
+      ],
+      "title": "InventoryNodeGroup",
+      "type": "object"
+    },
+    "NodeRole": {
+      "description": "Role of a node in the topology graph: super_spine, spine, leaf, rail, or host.",
+      "enum": [
+        "super_spine",
+        "spine",
+        "leaf",
+        "rail",
+        "host"
+      ],
+      "title": "NodeRole",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "file_kind": {
+      "default": "physical_inventory",
+      "title": "File Kind",
+      "type": "string"
+    },
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "defaults": {
+      "$ref": "#/$defs/InventoryDefaults"
+    },
+    "nodes": {
+      "additionalProperties": {
+        "$ref": "#/$defs/InventoryNode"
+      },
+      "title": "Nodes",
+      "type": "object"
+    },
+    "node_groups": {
+      "additionalProperties": {
+        "$ref": "#/$defs/InventoryNodeGroup"
+      },
+      "title": "Node Groups",
+      "type": "object"
+    },
+    "links": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/InventoryLink"
+      },
+      "title": "Links",
+      "type": "array"
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "title": "PhysicalInventory",
+  "type": "object"
+}

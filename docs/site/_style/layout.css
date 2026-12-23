@@ -1,0 +1,279 @@
+/* The layout of FabricGym's documentation site, on top of md2html's
+   `default` look (the palette and type are the visual-identity work's, not
+   this file's). The shell (docs/site/shell.md) puts the internal-build
+   banner, a header, the section sidebar, the breadcrumb, the page's <main>,
+   its contents rail and previous/next straight into <body>; this places
+   them. Narrow screens get them stacked in source order, the sidebar and
+   rail hidden behind the tabs. */
+
+body { padding-top: 0; }
+
+/* The top bar: the brand, the sections as tabs, and the search, in one row
+   that wraps when it must. */
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.75rem;
+  padding: 0.9rem 0;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid var(--rule);
+}
+.topbar > p { margin: 0; }
+.topbar > p a { font-size: 1.25rem; text-decoration: none; }
+.topbar .md2html-pages { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; }
+.topbar .md2html-pages a { color: var(--fg); padding: 0.25rem 0; }
+.topbar .md2html-pages a:hover { color: var(--accent); }
+/* The section the page is in: md2html marks the tab holding the current
+   page with md2html-branch, the current page itself with aria-current. */
+.topbar .md2html-pages li.md2html-branch > a,
+.topbar .md2html-pages a[aria-current="page"] {
+  color: var(--accent);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+.topbar .md2html-search { margin-left: auto; width: min(18rem, 100%); }
+
+/* A section's sidebar shows its whole tree, so a plugin's own pages are in
+   sight from the section's first page. API Reference (a page per export),
+   Project (every design and research note) and the root page's whole-site
+   tree are too big for that: there a branch's children open only on the
+   path to the current page. */
+.sidebar { font-size: 0.92rem; margin-bottom: 1.5rem; scrollbar-width: thin; }
+/* A name too long for the column wraps at a word (the generator marks
+   underscores and camel-case joins as break points) with a hanging indent,
+   so its second line reads as the same entry. */
+.sidebar .md2html-pages li { margin: 0.3rem 0; padding-left: 0.9em; text-indent: -0.9em; }
+.sidebar .md2html-pages li > ul { display: none; }
+[data-section]:not([data-section="reference"], [data-section="project"]) .sidebar .md2html-pages li > ul,
+.sidebar .md2html-pages li.md2html-branch > ul,
+.sidebar .md2html-pages li:has(> a[aria-current="page"]) > ul { display: block; }
+/* The shell's script gives each branch a chevron in a gutter to its left,
+   clear of the current page's bar, and the branch's state overrides the
+   rules above. The gutter, and a deeper indent that keeps a child's chevron
+   under its parent's name, hold whether or not the script runs. */
+.sidebar > .md2html-pages { padding-left: 1.2em; }
+.sidebar .md2html-pages ul { padding-left: 0.9em; }
+.sidebar .md2html-pages li:has(> .nav-toggle) { position: relative; }
+.sidebar .md2html-pages li[data-open="true"] > ul { display: block !important; }
+.sidebar .md2html-pages li[data-open="false"] > ul { display: none !important; }
+.nav-toggle {
+  position: absolute; left: -1.6em; top: 0.1em;
+  display: flex; align-items: center; justify-content: center;
+  width: 0.9em; height: 1.3em; padding: 0; margin: 0;
+  border: 0; background: none; color: var(--muted); cursor: pointer;
+  text-indent: 0; font: inherit; line-height: 1;
+}
+/* The chevron is a stroked path with round ends, filled in the button's
+   colour through a mask: a square's two borders turned 45 degrees, its
+   earlier drawing, snapped each arm to the pixel grid differently, so at
+   some zooms one arm came out shorter or fainter than the other. */
+.nav-toggle::before {
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M4.5 2.5 8 6l-3.5 3.5' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  content: ""; display: block; width: 0.8em; height: 0.8em;
+  background: currentColor;
+  -webkit-mask: var(--chevron) center / contain no-repeat;
+  mask: var(--chevron) center / contain no-repeat;
+  transition: transform 0.15s;
+}
+.nav-toggle[aria-expanded="true"]::before { transform: rotate(90deg); }
+.nav-toggle:hover { color: var(--accent); }
+.nav-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 3px; }
+.sidebar .md2html-pages a { color: var(--fg); overflow-wrap: break-word; }
+.sidebar .md2html-pages a:hover { color: var(--accent); }
+.sidebar .md2html-pages a[aria-current="page"] {
+  color: var(--accent);
+  box-shadow: inset 2px 0 0 var(--accent);
+  margin-left: -0.6rem;
+  padding-left: 0.6rem;
+}
+
+nav[aria-label="Breadcrumb"] { margin-bottom: 1rem; }
+
+/* The contents rail: the current page's headings. Depth is an indent, as in
+   the sidebar, in place of md2html's arrow marks, and the shell's script
+   puts the same chevrons in the same kind of gutter. */
+body > nav.toc { font-size: 0.88rem; }
+/* The pinned rail scrolls, so it clips what sits outside it: its gutter is
+   deep enough to hold a chevron, open or closed, whole. */
+nav.toc ol { list-style: none; margin: 0; padding-left: 1.8em; }
+nav.toc li { position: relative; margin: 0.3rem 0; }
+nav.toc li::before { content: none !important; }
+nav.toc .toc-d1 { margin-left: 0.9em; }
+nav.toc .toc-d2 { margin-left: 1.8em; }
+nav.toc :is(.toc-d3, .toc-d4, .toc-d5) { margin-left: 2.7em; }
+body > nav.toc a { color: var(--muted); text-decoration: none; }
+body > nav.toc a:hover { color: var(--accent); }
+
+/* A one-heading page has nothing to list in its contents rail. (The root
+   page keeps its sidebar: with no section of its own, md2html fills it with
+   the whole site's tree.) */
+body > nav.toc:not(:has(li + li)) { display: none !important; }
+
+/* The kind, stability and version badges the generator writes. */
+.chip {
+  display: inline-block;
+  font-size: 0.78em;
+  line-height: 1.5;
+  padding: 0 0.55em;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.chip.stability-experimental { color: var(--warn); border-color: currentColor; }
+.chip.stability-deprecated { color: var(--warn); border-color: currentColor; text-decoration: line-through; }
+
+/* Narrow screens: the tabs, the breadcrumb and each section's index page
+   are the navigation; a section sidebar above the page would push the page
+   below the fold. */
+@media screen and (max-width: 61.99rem) {
+  body > nav.toc, body > .sidebar { display: none; }
+  .topbar .md2html-search { margin-left: 0; width: 100%; }
+}
+
+@media screen and (min-width: 62rem) {
+  body {
+    display: grid;
+    grid-template-columns: 17rem minmax(0, 1fr);
+    /* The empty row under previous/next takes whatever height a sidebar
+       taller than the page adds, so the rows beside it stay the height of
+       their content instead of stretching. */
+    grid-template-rows: auto auto var(--crumbs-h) auto auto 1fr;
+    grid-template-areas:
+      "banner banner"
+      "top    top"
+      "side   crumbs"
+      "side   main"
+      "side   pn"
+      "side   .";
+    column-gap: 3rem;
+    max-width: 80rem;
+    margin: 0 auto;
+    padding: 0 1.5rem;
+  }
+  /* The internal-build banner is a band as wide as the top bar's under it,
+     drawn the same way (see below), its text on the page's left edge. */
+  body > .callout {
+    grid-area: banner;
+    margin: 0;
+    padding: 0.7rem 0;
+    border: 0;
+    border-radius: 0;
+    background: var(--banner-bg, var(--code-bg));
+    border-image: conic-gradient(var(--banner-bg, var(--code-bg)) 0 0) fill 0 / / 0 100vmax;
+  }
+  body > .callout > :last-child { margin-bottom: 0; }
+  /* The top bar stays pinned while the page scrolls; its band of page
+     colour runs the full width, so content scrolls under it unseen. The
+     sidebar and rail stick below it, and an anchor lands below it. */
+  html {
+    --topbar-h: 4.75rem;
+    --crumbs-h: 2.5rem;
+    scroll-padding-top: calc(var(--topbar-h) + var(--crumbs-h) + 0.5rem);
+  }
+  /* The band is a border-image outset sideways, not a clipped box-shadow:
+     a clip would cut the search results off at the bar's bottom edge
+     instead of letting them hang over the page. A border-image replaces
+     the bar's own border, so ::after draws its bottom rule back. */
+  body > .topbar {
+    grid-area: top;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--topbar-bg, var(--bg));
+    border-image: conic-gradient(var(--topbar-bg, var(--bg)) 0 0) fill 0 / / 0 100vmax;
+  }
+  body > .topbar::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; top: 100%;
+    border-bottom: inherit;
+  }
+  /* Pinned, the bar stays one row, so its height is the --topbar-h the
+     sidebar and rail stick below: the search box gives way first, and tabs
+     that still do not fit scroll sideways rather than wrap. */
+  .topbar { flex-wrap: nowrap; }
+  .topbar .md2html-pages {
+    flex: 0 1 auto; min-width: 0; flex-wrap: nowrap;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .topbar .md2html-pages li { flex: none; }
+  .topbar > p, .topbar .md2html-theme-toggle { flex: none; white-space: nowrap; }
+  .topbar .md2html-search { flex: 0 3 18rem; min-width: 8rem; width: auto; }
+  body > .sidebar {
+    grid-area: side;
+    position: sticky;
+    top: calc(var(--topbar-h) + 1rem);
+    align-self: start;
+    max-height: calc(100vh - var(--topbar-h) - 2rem);
+    overflow-y: auto;
+    margin: 0;
+  }
+  /* The breadcrumb stays pinned under the top bar too. A sticky item moves
+     only within its grid area, so it spans from its own row to the foot of
+     the column, over <main>; its row's fixed height keeps <main> below it.
+     A band of page colour hides what scrolls under it, and it keeps to one
+     line, scrolling sideways like the tabs, to stay the row's height. */
+  body > nav[aria-label="Breadcrumb"] {
+    grid-column: 2;
+    grid-row: 3 / -1;
+    position: sticky;
+    top: var(--topbar-h);
+    z-index: 10;
+    align-self: start;
+    height: var(--crumbs-h);
+    margin: -1rem 0 0;
+    padding-top: 1rem;
+    box-sizing: content-box;
+    background: var(--bg);
+    /* The band reaches up under the top bar, which sits above it, so no
+       sliver of the page shows between the two. */
+    box-shadow: 0 -1rem 0 var(--bg);
+  }
+  nav[aria-label="Breadcrumb"] .md2html-breadcrumb {
+    flex-wrap: nowrap; white-space: nowrap; overflow-x: auto; scrollbar-width: none;
+  }
+  body > main.md2html { grid-area: main; margin: 0; min-width: 0; max-width: none; }
+  body > .md2html-prev-next { grid-area: pn; }
+  body > nav.toc { display: none; }
+}
+
+/* Wide enough for a third column: the contents rail on the right. */
+@media screen and (min-width: 84rem) {
+  body {
+    grid-template-columns: 17rem minmax(0, 1fr) 13rem;
+    grid-template-areas:
+      "banner banner banner"
+      "top    top    top"
+      "side   crumbs toc"
+      "side   main   toc"
+      "side   pn     toc"
+      "side   .      toc";
+    max-width: 92rem;
+  }
+  body > nav.toc {
+    display: block;
+    grid-area: toc;
+    position: sticky;
+    top: calc(var(--topbar-h) + 1rem);
+    align-self: start;
+    max-height: calc(100vh - var(--topbar-h) - 2rem);
+    overflow-y: auto;
+  }
+}
+
+/* Pinned but not wide: tighter tabs, so they fit the row more often. */
+@media screen and (min-width: 62rem) and (max-width: 84rem) {
+  .topbar { gap: 0.5rem 1.1rem; }
+  .topbar .md2html-pages { gap: 0.25rem 0.9rem; }
+}
+
+/* Pinned at a width where the tabs cannot share a row: a fixed two-row bar,
+   the brand, search and toggle above and every tab below, with the sticky
+   offset set to its height. No tab is ever out of sight. */
+@media screen and (min-width: 62rem) and (max-width: 79.99rem) {
+  html { --topbar-h: 6.95rem; }
+  .topbar { flex-wrap: wrap; row-gap: 0.55rem; }
+  .topbar .md2html-pages { order: 3; flex: 1 0 100%; overflow: visible; }
+  .topbar .md2html-search { margin-left: auto; }
+}

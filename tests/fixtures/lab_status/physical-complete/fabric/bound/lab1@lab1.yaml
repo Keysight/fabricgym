@@ -1,0 +1,10 @@
+# Minimal bound file; the tests stub build-status, and conftest writes the
+# deployed file from this file's content hash.
+name: lab1
+template: clos
+params: {}
+platform: physical
+site: lab1
+credentials: lab1
+nodes: []
+links: []

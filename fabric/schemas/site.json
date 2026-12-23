@@ -1,0 +1,563 @@
+{
+  "$defs": {
+    "ChassisSpec": {
+      "additionalProperties": false,
+      "description": "Emulator chassis (e.g. AresONE) whose ports attach as single-port hosts.\n\n`host` is the connection target; its first DNS label is the cable-reference\nname used in `inventory.cables` and as the materialized hosts' chassis tag.\n`sysname` is the chassis LLDP system name, used by `fabric discover` to find\nthe chassis's ports in the leaves' neighbor tables when `host` is a bare IP\n(whose first label isn't the sysname). `port_count` caps how many observed\nports `discover` materializes (default: all observed).\n\nSite plumbing (fabricgym._domain.fabric.site.SiteInventorySpec) imports this class.",
+      "properties": {
+        "kind": {
+          "description": "Chassis platform kind, e.g. 'aresone'.",
+          "title": "Kind",
+          "type": "string"
+        },
+        "host": {
+          "description": "Connection target for the chassis (hostname or IP). Its first DNS label is used as the cable-reference name in `inventory.cables` and as the materialized hosts' chassis tag.",
+          "title": "Host",
+          "type": "string"
+        },
+        "credentials": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Name of a credential in the credential store for connecting to the chassis.",
+          "title": "Credentials"
+        },
+        "sysname": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Chassis LLDP system name. Used by `fabric discover` to find the chassis's ports in the leaves' neighbor tables when `host` is a bare IP whose first DNS label isn't the sysname.",
+          "title": "Sysname"
+        },
+        "port_count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Caps how many observed ports `discover` materializes as hosts. Defaults to all observed ports.",
+          "title": "Port Count"
+        }
+      },
+      "required": [
+        "kind",
+        "host"
+      ],
+      "title": "ChassisSpec",
+      "type": "object"
+    },
+    "GnmiSpec": {
+      "additionalProperties": false,
+      "description": "All-optional partial of GnmiConfig so cascade tiers can set a subset.\n\nSite plumbing (fabricgym._domain.fabric.site.SiteNodeSpec) imports this class.",
+      "properties": {
+        "port": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "gNMI target port on the device.",
+          "title": "Port"
+        },
+        "tls_mode": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GnmiTlsMode"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "gNMI transport security: 'insecure' (plaintext), 'skip-verify' (TLS, no cert check), 'mtls-skip-verify' (mutual TLS, no cert check), or 'mtls-verify' (mutual TLS, full verification). Recorded per-node in a SiteNodeSpec, not here."
+        },
+        "credential_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Name of a credential in the credential store (e.g. a GnmiMtlsCredential) used to authenticate this gNMI session.",
+          "title": "Credential Ref"
+        }
+      },
+      "title": "GnmiSpec",
+      "type": "object"
+    },
+    "GnmiTlsMode": {
+      "description": "TLS mode for a gNMI connection: insecure, skip-verify, mtls-skip-verify, or mtls-verify.",
+      "enum": [
+        "insecure",
+        "skip-verify",
+        "mtls-skip-verify",
+        "mtls-verify"
+      ],
+      "title": "GnmiTlsMode",
+      "type": "string"
+    },
+    "HostBinding": {
+      "additionalProperties": false,
+      "description": "One site host entry: identity (`name`) and/or dial string (`ip`).\n\nPlain-string entries normalize via ``HostBinding.of``: an IP literal is\nan ip-only binding, anything else a name-only binding. `{name, ip}` is\nthe no-DNS form \u2014 fabricgym dials the ip and validates the name.",
+      "properties": {
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Hostname or FQDN: the node's identity. Its first DNS label is what the switch's reported hostname and its LLDP system name are matched against (deploy pre-flight, drift checks, `fabric discover`), so it must not be an IP literal. Without `ip`, it is also the connection target (resolved via DNS).",
+          "title": "Name"
+        },
+        "ip": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Connection target (IPv4 or IPv6 literal) that SSH and gNMI dial. With `name` set, `name` remains the identity checked against the switch, so no DNS entry is needed. IP-only: there is no hostname expectation; deploy accepts and records whatever hostname the switch reports.",
+          "title": "Ip"
+        }
+      },
+      "title": "HostBinding",
+      "type": "object"
+    },
+    "SiteAddressingSpec": {
+      "additionalProperties": false,
+      "description": "How this site REALIZES the fabric's addressing plan.",
+      "properties": {
+        "mode": {
+          "anyOf": [
+            {
+              "enum": [
+                "allocate",
+                "adopt",
+                "none"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "'allocate': fabricgym picks IPs from the fabric's pools and pushes them at deploy time. 'adopt': the fabric already has IPs; build leaves L3 unset and `fabric adopt` reads them from the live devices afterwards. 'none': L3 is not managed for this site (L2-only labs). Default is derived from `where` when omitted.",
+          "title": "Mode"
+        }
+      },
+      "title": "SiteAddressingSpec",
+      "type": "object"
+    },
+    "SiteInventorySpec": {
+      "additionalProperties": false,
+      "description": "Physical inventory: how fabric nodes map to real hosts and\nhow they're cabled. Not needed for containerlab sites.",
+      "properties": {
+        "spines": {
+          "anyOf": [
+            {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "$ref": "#/$defs/HostBinding"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "$ref": "#/$defs/HostBinding"
+                  }
+                ]
+              },
+              "type": "object"
+            }
+          ],
+          "default": [],
+          "description": "Hosts bound to the fabric's spine nodes: either a positional list (binds spine1, spine2, ... spine10 in natural sort order) or an explicit {fabric_node: host} map when order is unclear.",
+          "title": "Spines"
+        },
+        "leaves": {
+          "anyOf": [
+            {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "$ref": "#/$defs/HostBinding"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "$ref": "#/$defs/HostBinding"
+                  }
+                ]
+              },
+              "type": "object"
+            }
+          ],
+          "default": [],
+          "description": "Hosts bound to the fabric's leaf nodes; positional list or explicit {fabric_node: host} map (see `spines`).",
+          "title": "Leaves"
+        },
+        "super_spines": {
+          "anyOf": [
+            {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "$ref": "#/$defs/HostBinding"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "$ref": "#/$defs/HostBinding"
+                  }
+                ]
+              },
+              "type": "object"
+            }
+          ],
+          "default": [],
+          "description": "Hosts bound to the fabric's super_spine nodes; positional list or explicit {fabric_node: host} map (see `spines`).",
+          "title": "Super Spines"
+        },
+        "rails": {
+          "anyOf": [
+            {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "$ref": "#/$defs/HostBinding"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "$ref": "#/$defs/HostBinding"
+                  }
+                ]
+              },
+              "type": "object"
+            }
+          ],
+          "default": [],
+          "description": "Hosts bound to the fabric's rail nodes; positional list or explicit {fabric_node: host} map (see `spines`).",
+          "title": "Rails"
+        },
+        "hosts": {
+          "anyOf": [
+            {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "$ref": "#/$defs/HostBinding"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "$ref": "#/$defs/HostBinding"
+                  }
+                ]
+              },
+              "type": "object"
+            }
+          ],
+          "default": [],
+          "description": "Hosts bound to the fabric's host nodes; positional list or explicit {fabric_node: host} map (see `spines`).",
+          "title": "Hosts"
+        },
+        "cables": {
+          "default": [],
+          "description": "Explicit cable plant (used when LLDP discovery isn't available or to override it). Endpoints use FABRIC node names, not hostnames \u2014 never a role list host.",
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Cables",
+          "type": "array"
+        },
+        "credentials": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Default credential store name for inventory hosts that don't set their own `credential_ref`/chassis credentials.",
+          "title": "Credentials"
+        },
+        "chassis": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ChassisSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Emulator chassis (e.g. AresONE) whose ports attach as single-port hosts."
+        }
+      },
+      "title": "SiteInventorySpec",
+      "type": "object"
+    },
+    "SiteNodeSpec": {
+      "additionalProperties": false,
+      "description": "Per-node site plumbing, keyed by FABRIC node name (fabric names are canonical).",
+      "properties": {
+        "gnmi": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GnmiSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "gNMI wiring (port/tls_mode/credential_ref) for this node."
+        },
+        "credential_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Name of a credential in the credential store used for this node's SSH/management connection.",
+          "title": "Credential Ref"
+        },
+        "convergence": {
+          "anyOf": [
+            {
+              "enum": [
+                "strict",
+                "permissive"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Per-node override of the site's convergence policy.",
+          "title": "Convergence"
+        },
+        "initial_config": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Path (relative to this site file) to a full native config the switch should start from on FIRST deploy (the NOS's native config file). Strict: becomes the frozen baseline the whole-file contract is attested against. Permissive: warns + asks confirmation (it is usually unnecessary \u2014 the likely intent was strict), then the file \u2295 spec is recorded as the baseline with NO reload. Inert once a deploy stash exists.",
+          "title": "Initial Config"
+        }
+      },
+      "title": "SiteNodeSpec",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The per-deployment-target authoring model \u2014 WHERE a fabric lands:\nplatform, inventory/credentials, gNMI wiring. Pairs\nwith a FabricSpec at build time; a built-in `local` site (containerlab,\nmode: allocate) is used when `--site` is omitted.",
+  "properties": {
+    "site": {
+      "description": "Site name; must match the file stem.",
+      "title": "Site",
+      "type": "string"
+    },
+    "where": {
+      "default": "containerlab",
+      "description": "Deployment platform: the name of a platform file, e.g. 'containerlab', 'physical', 'physical-l2' or 'nic-host' (`fabricgym fabric list platforms`).",
+      "title": "Where",
+      "type": "string"
+    },
+    "convergence": {
+      "anyOf": [
+        {
+          "enum": [
+            "strict",
+            "permissive"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "What the deploy contract covers at this site. 'permissive': only spec-declared objects are enforced; the rest of the switch is unknown, reported informationally, never touched (default \u2014 safe on shared switches). 'strict': the whole config is the contract \u2014 any deviation from baseline+spec fails attestation and is healed by a config reload of the intended config (dedicated switches only; the fallback reload is disruptive).",
+      "title": "Convergence"
+    },
+    "inventory": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SiteInventorySpec"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Host inventory and cable plant for a platform on real devices (such as physical). Omit for containerlab and nic-host."
+    },
+    "nodes": {
+      "additionalProperties": {
+        "$ref": "#/$defs/SiteNodeSpec"
+      },
+      "default": {},
+      "description": "Per-node site plumbing (gNMI, credential_ref, convergence override), keyed by FABRIC node name (fabric names are canonical) \u2014 never by hostname.",
+      "title": "Nodes",
+      "type": "object"
+    },
+    "addressing": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SiteAddressingSpec"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "How this site realizes the fabric's addressing plan (its mode)."
+    },
+    "credentials": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Credentials-file label stamped into the bound (and carried into the deployed artifact, so `run` finds the store without --credentials). Per-host credential_refs are resolved against this file. String label only; inline stores are rejected at build.",
+      "title": "Credentials"
+    },
+    "ssh_host": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "SSH target (user@host or host) for a platform whose deployer drives one host, such as `nic-host`. Build copies it into the bound; `fabric deploy --ssh-host` overrides it.",
+      "title": "Ssh Host"
+    },
+    "plugins": {
+      "additionalProperties": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "default": {},
+      "description": "Per-plugin settings, keyed by the plugin's short name (e.g. `acme`). Deploy copies the block into the deployed topology and a methodology reads it through the target, validated by the plugin's own model; relative paths in it resolve against this file's directory.",
+      "title": "Plugins",
+      "type": "object"
+    }
+  },
+  "required": [
+    "site"
+  ],
+  "title": "SiteSpec",
+  "type": "object"
+}

@@ -1,0 +1,48 @@
+# Pre-provisioned FabricGym telemetry stack for ATTACHED collector mode.
+#
+# Provisioned ONCE per test server (sonic-mgmt convention — same category
+# as the IxNetwork API server). FabricGym, running inside docker-sonic-mgmt,
+# regenerates the collector config into ${FABRICGYM_ATTACHED_DIR} and
+# `docker restart`s the collector by name; it never creates containers here.
+#
+# Profiles:
+#   subscribe — gnmic streaming (physical SONiC DUTs)
+#   polling   — gnmi_exporter Get-polling (sonic-vs / vNUT virtual DUTs)
+# Exactly one collector profile should be enabled per testbed.
+#
+# Copy .env.example to .env and adjust before `docker compose up`.
+services:
+  prometheus:
+    image: prom/prometheus:v3.16.0   # matches telemetry/docker-compose.yml
+    container_name: ${PROMETHEUS_NAME:-fabricgym-attached-prometheus}
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --web.listen-address=:${PROMETHEUS_PORT:-9090}
+
+  gnmic:
+    profiles: ["subscribe"]
+    image: ghcr.io/openconfig/gnmic:0.50.0
+    container_name: ${COLLECTOR_NAME:-fabricgym-gnmic}
+    network_mode: host
+    # No restart policy: the gated lifecycle owns start/stop, and a
+    # crash-looping collector must not resurrect itself between sessions.
+    restart: "no"
+    volumes:
+      - ${FABRICGYM_ATTACHED_DIR:?copy .env.example to .env and set FABRICGYM_ATTACHED_DIR}:/etc/fabricgym
+    command: ["subscribe", "--config", "/etc/fabricgym/gnmic.yaml", "--log"]
+
+  gnmi-exporter:
+    profiles: ["polling"]
+    image: fabricgym-gnmi-exporter:latest   # built by FabricGym; see README
+    container_name: ${COLLECTOR_NAME:-fabricgym-gnmic}
+    network_mode: host
+    restart: "no"
+    volumes:
+      - ${FABRICGYM_ATTACHED_DIR:?copy .env.example to .env and set FABRICGYM_ATTACHED_DIR}:/etc/fabricgym
+    environment:
+      GNMI_CONFIG: /etc/fabricgym/gnmic.yaml
+      PORT: "9116"

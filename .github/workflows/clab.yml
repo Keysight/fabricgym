@@ -1,0 +1,119 @@
+# The containerlab regression suite (tests/clab): deploys real virtual
+# fabrics, so it needs a Docker daemon that allows privileged containers.
+#
+# It runs automatically on pull requests that touch files that can affect
+# it, as a NON-required check (leave it out of branch protection), on pushes
+# to main, nightly as an environment-rot canary, and on demand.
+#
+# A hosted VM runner is the Docker host itself, so the checkout path is the
+# same for the job and for the daemon, and every bind mount the deployer
+# makes resolves: the job is "sync, then just ci-test-clab". A runner that
+# runs jobs inside a container needs the checkout staged to a host path
+# first (tests/clab/README.md).
+#
+# What the suite needs (tests/clab/README.md, tests/clab/conftest.py,
+# fabricgym/_infrastructure/fabric/containerlab_deployer.py):
+#   - a Docker daemon that allows --privileged, --network host, --pid host
+#     and bind mounts of /var/run/docker.sock, /var/run/netns, /etc/hosts,
+#     /var/lib/docker/containers and the checkout path;
+#   - registry egress for ghcr.io/srl-labs/clab and nicolaka/netshoot;
+#   - no containerlab binary is needed: FabricGym falls back to the clab image.
+#
+# A GitHub-hosted ubuntu-24.04 runner provides all of the above (Docker
+# running, the runner user in the docker group, /var/lib/docker as the data
+# root, veth and bridge support, privileged containers allowed): the suite
+# passes there in about 26 min; test_link_failure_methodology alone takes
+# about 17 of them, as hosted runners converge slowly.
+name: clab
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "fabricgym/**"
+      - "tests/**"
+      - "fabric/**"
+      - "config/**"
+      - "justfile"
+      - "pyproject.toml"
+      - "uv.lock"
+      - "pytest.ini"
+      - ".github/workflows/clab.yml"
+      - ".github/actions/setup/**"
+  pull_request:
+    paths:
+      - "fabricgym/**"
+      - "tests/**"
+      - "fabric/**"
+      - "config/**"
+      - "justfile"
+      - "pyproject.toml"
+      - "uv.lock"
+      - "pytest.ini"
+      - ".github/workflows/clab.yml"
+      - ".github/actions/setup/**"
+  # GitHub runs schedules only from the default branch, and disables them
+  # after 60 days without repository activity.
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Each run gets its own VM, so runs need not be serialised; superseded runs of
+# the same ref are cancelled. On a SELF-HOSTED runner sharing one daemon, use
+# a fixed group instead: { group: test-clab, cancel-in-progress: false }.
+concurrency:
+  group: clab-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  clab:
+    name: test:clab
+    runs-on: ubuntu-24.04
+    # Above the longest test's own limit (test_link_failure_methodology's
+    # 1800 s experiment run), so a stuck test fails with its output instead
+    # of the job being cancelled with none.
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      # The sql extra is not needed by this suite.
+      - uses: ./.github/actions/setup
+        with:
+          sync-args: "--locked --group dev --extra analysis"
+
+      - name: Docker reachable
+        run: docker info >/dev/null && docker version --format '{{.Server.Version}}'
+
+      # Pull up front so a registry failure reads as one, and does not eat the
+      # deploy timeout (tests/clab/harness.py DEPLOY_TIMEOUT). These are the
+      # references the code uses: CONTAINERLAB_IMAGE in containerlab_deployer.py
+      # and image_template in fabric/platforms/containerlab.yaml.
+      # Anonymous Docker Hub pulls from hosted runners have not been
+      # rate-limited. If they start to be, log in with a read-only token.
+      - name: Pull lab images
+        run: |
+          docker pull ghcr.io/srl-labs/clab:0.77.0
+          docker pull nicolaka/netshoot:v0.15
+
+      # ci-test-clab adds --junitxml and --basetemp=./.pytest-clab-tmp, so the
+      # sandbox lands in the checkout, which the daemon sees at the same path.
+      # FABRICGYM_CLAB_LAB_SUFFIX is not set: no other labs share this daemon.
+      # The suite passes as the (non-root) runner user, although the clab
+      # container (root) writes lab files into a sandbox the runner user owns.
+      - name: just ci-test-clab
+        run: just ci-test-clab
+
+      - name: Lab state on failure
+        if: failure()
+        run: docker ps -a --filter label=containerlab
+
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: junit-clab
+          path: junit-clab.xml
+          retention-days: 30
+          if-no-files-found: ignore

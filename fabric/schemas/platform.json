@@ -1,0 +1,655 @@
+{
+  "$defs": {
+    "AddressingConfig": {
+      "additionalProperties": false,
+      "description": "How L3 addressing is sourced for a platform.\n\n- ``allocate``: fabricgym picks fabric/host IPs from configured pools\n  and pushes them at deploy time. Requires the *_base fields.\n- ``adopt``: fabricgym reads existing IPs from the live fabric at build\n  time (cascade-adopt) and treats those as the bound plan.\n- ``none``: fabricgym does not manage L3 for this platform. Bound\n  interfaces keep ``ip=None, prefix_len=None``; downstream validation,\n  drift, and deploy skip the L3 path. L2/QoS state (VLANs, SVIs, QoS\n  from profile blocks) still deploys via the desired-state merge path.\n  Use for L2-only labs where the data-plane endpoints assign their own\n  IPs out-of-band (e.g. AresONE, where the traffic generator's own\n  controller owns chassis-side L3 at workload-run time, leaving the\n  leaf as a pure L2 switch).",
+      "properties": {
+        "source": {
+          "description": "Where L3 addresses come from: allocate (fabricgym assigns from the pools below), adopt (read from the live fabric at build time), or none (fabricgym does not manage L3).",
+          "enum": [
+            "allocate",
+            "adopt",
+            "none"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "fabric_base": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Pool for point-to-point fabric links (required when source: allocate).",
+          "title": "Fabric Base"
+        },
+        "host_base": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Pool for host-facing subnets (required when source: allocate).",
+          "title": "Host Base"
+        },
+        "fabric_prefix": {
+          "default": 31,
+          "description": "Prefix length carved per fabric link.",
+          "title": "Fabric Prefix",
+          "type": "integer"
+        },
+        "host_prefix": {
+          "default": 24,
+          "description": "Prefix length carved per host-facing subnet.",
+          "title": "Host Prefix",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "source"
+      ],
+      "title": "AddressingConfig",
+      "type": "object"
+    },
+    "ContainerlabSsh": {
+      "description": "How a containerlab node with ``config_method: ssh`` is reached and readied.\n\nA VM image (vrnetlab's) boots its own NOS inside the container, takes no\n``exec:`` lines, and is configured over SSH once it is up.",
+      "properties": {
+        "username": {
+          "description": "SSH login the image ships with.",
+          "title": "Username",
+          "type": "string"
+        },
+        "password": {
+          "description": "Password of that login.",
+          "title": "Password",
+          "type": "string"
+        },
+        "sudo": {
+          "default": false,
+          "description": "Prefix `sudo ` to every command that does not already start with it.",
+          "title": "Sudo",
+          "type": "boolean"
+        },
+        "prepare_commands": {
+          "default": [],
+          "description": "Commands run first, before the node's own configuration: for example, clearing a factory configuration and waiting for the services it restarts.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Prepare Commands",
+          "type": "array"
+        },
+        "ready_timeout_s": {
+          "default": 900,
+          "description": "Seconds to wait for the container to report healthy and then for SSH to answer.",
+          "minimum": 1,
+          "title": "Ready Timeout S",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "username",
+        "password"
+      ],
+      "title": "ContainerlabSsh",
+      "type": "object"
+    },
+    "CounterPollConfig": {
+      "additionalProperties": false,
+      "description": "How often a switch refreshes its hardware counters, per counter group.\n\nAuthored in the `defaults:`/`roles:`/`nodes:` cascade for switch roles\nonly; tiers merge field-wise, so a `nodes:` entry can refine one group and\ninherit the rest. A group left unset keeps the device's own interval.\nIntervals are in milliseconds. The device's driver sets the bounds each\ngroup accepts; a fabric asking for more than the driver can honour is\nrefused at build.",
+      "properties": {
+        "port_ms": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Polling interval in milliseconds for the port counters.",
+          "title": "Port Ms"
+        },
+        "queue_watermark_ms": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Polling interval in milliseconds for the queue watermarks.",
+          "title": "Queue Watermark Ms"
+        },
+        "pg_watermark_ms": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Polling interval in milliseconds for the priority-group watermarks.",
+          "title": "Pg Watermark Ms"
+        }
+      },
+      "title": "CounterPollConfig",
+      "type": "object"
+    },
+    "KindMapping": {
+      "description": "How one device kind (a profile's ``kind``) is realized on this platform.",
+      "properties": {
+        "image_template": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Container image with a {nos_version} placeholder, filled from the node's profile (containerlab platforms).",
+          "title": "Image Template"
+        },
+        "image_source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How to obtain the image when no registry publishes it, with {nos_version} and {image} placeholders. Set, a containerlab deploy first checks that the image is in the local Docker and, when it is not, stops with these instructions instead of letting containerlab try to pull it.",
+          "title": "Image Source"
+        },
+        "version_check": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Reserved: command to verify the running NOS version. Not consumed by shipped deployers yet.",
+          "title": "Version Check"
+        },
+        "config_method": {
+          "description": "How configuration reaches the device: \"exec\" (commands run in the container), \"ssh\" (commands over SSH once the node is up; on containerlab, see `ssh`), or \"startup_config\" (a rendered startup file).",
+          "title": "Config Method",
+          "type": "string"
+        },
+        "clab_kind": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "containerlab node kind (e.g. \"linux\", \"cisco_n9kv\").",
+          "title": "Clab Kind"
+        },
+        "boot_delay": {
+          "default": 0,
+          "description": "Seconds to wait after boot before applying exec-based config.",
+          "title": "Boot Delay",
+          "type": "integer"
+        },
+        "endpoint_format": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Container-side name of each link endpoint, with an {index} placeholder: the port's 1-based position in the profile's interface naming (containerlab platforms; e.g. \"eth{index}\" for an image that creates its own NOS-named ports from eth1, eth2, ...). Unset: the NOS interface name. Configs and the bound and deployed files keep the NOS names.",
+          "title": "Endpoint Format"
+        },
+        "boot_commands": {
+          "default": [],
+          "description": "Commands run in each container of this kind after `boot_delay` and before the node's own exec-based config, to adapt the image to it (containerlab platforms).",
+          "items": {
+            "type": "string"
+          },
+          "title": "Boot Commands",
+          "type": "array"
+        },
+        "resources": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          },
+          "default": {},
+          "description": "Container resource settings passed through to containerlab (e.g. memory, cpu, shm_size).",
+          "title": "Resources",
+          "type": "object"
+        },
+        "env": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "description": "Environment variables set on the container (containerlab platforms).",
+          "title": "Env",
+          "type": "object"
+        },
+        "access": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "description": "Reserved: access hints for this device kind. Not consumed by shipped deployers yet.",
+          "title": "Access",
+          "type": "object"
+        },
+        "ssh": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ContainerlabSsh"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "SSH access and preparation for `config_method: ssh` nodes on a containerlab platform, which requires it there. Physical platforms reach their devices with the credentials store instead."
+        },
+        "telemetry": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "const": "none",
+              "type": "string"
+            }
+          ],
+          "description": "The telemetry sources that cover nodes of this kind on this platform, or `none` for deliberately unmonitored. Required.",
+          "title": "Telemetry"
+        }
+      },
+      "required": [
+        "config_method",
+        "telemetry"
+      ],
+      "title": "KindMapping",
+      "type": "object"
+    },
+    "L2Config": {
+      "additionalProperties": false,
+      "description": "Fabric-owned L2 intent for a tier's switch nodes: one VLAN bridging\nthe node's bound links, optionally with an SVI gateway. Authored in the\n`defaults:`/`roles:`/`nodes:` cascade; tiers merge field-wise (VLAN\ntypically at `roles:`, `svi_ip` at `nodes:` \u2014 leaves can share a VLAN,\nnever an SVI address), so every field is optional per tier.\n``resolved()`` enforces completeness once the cascade collapses.",
+      "properties": {
+        "vlan": {
+          "anyOf": [
+            {
+              "maximum": 4094,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "VLAN id bridging the node's bound links.",
+          "title": "Vlan"
+        },
+        "member_links": {
+          "anyOf": [
+            {
+              "enum": [
+                "all",
+                "host",
+                "fabric"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Which bound links join the VLAN (default: all).",
+          "title": "Member Links"
+        },
+        "svi_ip": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional VLAN_INTERFACE gateway, CIDR (e.g. '192.0.2.1/24').",
+          "title": "Svi Ip"
+        },
+        "tagged": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Tag VLAN members (default: false).",
+          "title": "Tagged"
+        }
+      },
+      "title": "L2Config",
+      "type": "object"
+    },
+    "NodeConfigSpec": {
+      "additionalProperties": false,
+      "description": "Verbatim device config carried with the fabric (config-only fidelity).",
+      "properties": {
+        "mode": {
+          "default": "managed",
+          "description": "'managed' (default): fabricgym renders this node's config from profiles/templates as usual. 'verbatim': the blob at `source` is pushed as-is and no fabricgym routing/QoS templates are applied. Exclusive per node \u2014 a verbatim node gets no managed rendering.",
+          "enum": [
+            "managed",
+            "verbatim"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Path to the verbatim config blob, relative to the fabric file. Required when mode: verbatim.",
+          "title": "Source"
+        },
+        "nos": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "NOS the verbatim blob was authored for (e.g. 'sonic', 'frr'). `fabric build` fails loudly if this mismatches the target role's NOS instead of silently pushing an incompatible config.",
+          "title": "Nos"
+        }
+      },
+      "title": "NodeConfigSpec",
+      "type": "object"
+    },
+    "PlatformRoleDefaults": {
+      "additionalProperties": false,
+      "description": "The platform tier of the role cascade: the device each logical role\ngets before a fabric file's ``defaults:``, ``roles:`` and ``nodes:``\ntiers override it.\n\nEvery logical role needs an entry, because every build resolves all\nthree. ``config:`` (a verbatim per-node blob) is not allowed here.",
+      "properties": {
+        "spine": {
+          "$ref": "#/$defs/RoleConfig",
+          "description": "Default for the spine tier (spine and super_spine nodes)."
+        },
+        "leaf": {
+          "$ref": "#/$defs/RoleConfig",
+          "description": "Default for the leaf tier (leaf and rail nodes)."
+        },
+        "host": {
+          "$ref": "#/$defs/RoleConfig",
+          "description": "Default for host nodes."
+        }
+      },
+      "required": [
+        "spine",
+        "leaf",
+        "host"
+      ],
+      "title": "PlatformRoleDefaults",
+      "type": "object"
+    },
+    "RoleConfig": {
+      "additionalProperties": false,
+      "description": "Per-tier or per-node role configuration. Used at three cascading\ntiers \u2014 `defaults:` (fabric-wide), `roles:` (per role, e.g. `spine:`),\nand `nodes:` (per node name) \u2014 each tier overriding the one below it.",
+      "properties": {
+        "nos": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Network OS for this tier, e.g. 'sonic', 'frr', 'nxos'. Combines with `role`/`presets` to auto-pick a shipped DeviceProfile. Mutually exclusive with `profile` (naming a profile directly).",
+          "title": "Nos"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "NOS version/image tag for this tier, e.g. '202012' for SONiC.",
+          "title": "Version"
+        },
+        "mtu": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Interface MTU in bytes applied to this tier's links.",
+          "title": "Mtu"
+        },
+        "presets": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Named config presets to layer onto the auto-picked profile, e.g. ['frr-bgp']. Mutually exclusive with `profile`. `routing:` is sugar for a single preset: `routing: X` == `presets: [X]`.",
+          "title": "Presets"
+        },
+        "routing": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Sugar for a single routing preset: `routing: X` is equivalent to `presets: [X]` (e.g. 'frr-bgp', 'bird-bgp').",
+          "title": "Routing"
+        },
+        "profile": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Name a DeviceProfile directly, skipping the auto-pick from nos/presets/routing. Mutually exclusive with `nos`/`presets`/`routing` at the same tier.",
+          "title": "Profile"
+        },
+        "l1_speed_mode": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Physical-layer speed mode override for this tier's interfaces.",
+          "title": "L1 Speed Mode"
+        },
+        "config": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NodeConfigSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Verbatim device config for config-only fidelity. Valid only at the `nodes:` tier (per-node) \u2014 rejected at the `defaults:`/`roles:` tiers."
+        },
+        "qos": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Named QoS profile, e.g. 'roce-lossless' \u2014 one of the values in QOS_VOCABULARY. Cascades across tiers like `nos`/`routing`. Recorded on the resolved BoundNode; deploy renders the matching switch QoS config (SONiC). Also the value a future experiment `requires:` block will check against. 'roce-lossless' enables PFC on priorities 3 and 4 and relies on the switch's DSCP-to-traffic-class map sending DSCP 3 and 4 to traffic classes 3 and 4, as SONiC's default AZURE map does, so mark RoCE traffic DSCP 3 or 4. Where any other DSCP value lands is not standard: it depends on the platform's QoS template, so such traffic is not lossless and may share a class with other traffic. Read a switch's maps with `sonic-cfggen -d --var-json DSCP_TO_TC_MAP`, and which map and PFC priorities each port uses with `sonic-cfggen -d --var-json PORT_QOS_MAP`.",
+          "title": "Qos"
+        },
+        "l2": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/L2Config"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Fabric-owned L2 intent (vlan/member_links/tagged/svi_ip) for this tier's switch nodes. Cascades field-wise like other RoleConfig fields; `svi_ip` belongs at the `nodes:` tier."
+        },
+        "counter_poll": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CounterPollConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How often this tier's switches refresh their hardware counters (`port_ms`, `queue_watermark_ms`, `pg_watermark_ms`, in milliseconds). Switch roles only: `roles.host` and host nodes refuse it, and a `defaults:` block reaches switches alone. Cascades field-wise like `l2`. The device's driver must support it and accept the interval, or `fabric build` refuses."
+        }
+      },
+      "title": "RoleConfig",
+      "type": "object"
+    }
+  },
+  "description": "A deployment platform: the default L3 addressing policy, the default\ndevice per role, and how each device kind is realized on it. Selected by\na site's ``where:``.",
+  "properties": {
+    "file_kind": {
+      "default": "platform",
+      "description": "Discriminator identifying this file's kind for lint/tooling.",
+      "title": "File Kind",
+      "type": "string"
+    },
+    "name": {
+      "description": "Platform name referenced by sites via `where:` (e.g. \"containerlab\", \"physical\").",
+      "title": "Name",
+      "type": "string"
+    },
+    "addressing": {
+      "$ref": "#/$defs/AddressingConfig",
+      "description": "Platform-default L3 addressing policy; sites may override it."
+    },
+    "deployer": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The deployer that realizes this platform (e.g. \"containerlab\", \"physical\"). Defaults to the platform's own name, and to \"physical\" for a name starting with \"physical-\".",
+      "title": "Deployer"
+    },
+    "role_defaults": {
+      "$ref": "#/$defs/PlatformRoleDefaults",
+      "description": "Required. The default device for each logical role (spine, leaf, host) on this platform: the bottom tier of the role cascade, which a fabric file's `defaults:`, `roles:` and `nodes:` override."
+    },
+    "kind_mappings": {
+      "additionalProperties": {
+        "$ref": "#/$defs/KindMapping"
+      },
+      "description": "Per device-kind realization details, keyed by profile `kind`.",
+      "title": "Kind Mappings",
+      "type": "object"
+    }
+  },
+  "required": [
+    "name",
+    "addressing",
+    "role_defaults",
+    "kind_mappings"
+  ],
+  "title": "PlatformMapping",
+  "type": "object"
+}

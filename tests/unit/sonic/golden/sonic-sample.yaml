@@ -1,0 +1,533 @@
+outputs:
+  prom:
+    enable-metrics: true
+    event-processors:
+    - sai-extract-0
+    - sai-extract-1
+    - sai-extract-2
+    - sai-extract-3
+    - sai-extract-4
+    - sai-extract-5
+    - sai-extract-6
+    - sai-extract-7
+    - sai-extract-8
+    - sai-extract-9
+    - sai-extract-10
+    - sai-extract-11
+    - sai-extract-12
+    - sai-extract-13
+    - sai-extract-14
+    - sai-extract-15
+    - sai-extract-16
+    - sai-extract-17
+    - sai-extract-18
+    - sai-extract-19
+    - sai-extract-20
+    - sai-extract-21
+    - sai-extract-22
+    - sai-extract-23
+    - sai-extract-24
+    - add-iface-leaf1-ethernet0
+    - add-iface-leaf1-ethernet4
+    - add-iface-leaf2-ethernet0
+    - add-iface-spine1-ethernet0
+    - add-iface-spine1-ethernet8
+    - add-queue-leaf1-ethernet0-3
+    - add-queue-leaf1-ethernet4-4
+    - add-queue-leaf2-ethernet0-3
+    - add-queue-spine1-ethernet0-0
+    - add-queue-spine1-ethernet0-3
+    - add-queue-spine1-ethernet8-3
+    - sai-rename-0
+    - sai-rename-1
+    - sai-rename-2
+    - sai-rename-3
+    - sai-rename-4
+    - sai-rename-5
+    - sai-rename-6
+    - sai-rename-7
+    - sai-rename-8
+    - sai-rename-9
+    - sai-rename-10
+    - sai-rename-11
+    - sai-rename-12
+    - sai-rename-13
+    - sai-rename-14
+    - sai-rename-15
+    - sai-rename-16
+    - sai-rename-17
+    - sai-rename-18
+    - sai-rename-19
+    - sai-rename-20
+    - sai-rename-21
+    - sai-rename-22
+    - sai-rename-23
+    - sai-rename-24
+    expiration: -1s
+    listen: :9116
+    path: /metrics
+    type: prometheus
+processors:
+  add-iface-leaf1-ethernet0:
+    event-add-tag:
+      add:
+        interface: Ethernet0
+      condition: (.tags.source == "Leaf1") and (.tags.oid == "0x1000000000002")
+      overwrite: true
+  add-iface-leaf1-ethernet4:
+    event-add-tag:
+      add:
+        interface: Ethernet4
+      condition: (.tags.source == "Leaf1") and (.tags.oid == "0x1000000000004")
+      overwrite: true
+  add-iface-leaf2-ethernet0:
+    event-add-tag:
+      add:
+        interface: Ethernet0
+      condition: (.tags.source == "leaf2") and (.tags.oid == "0x1000000000002")
+      overwrite: true
+  add-iface-spine1-ethernet0:
+    event-add-tag:
+      add:
+        interface: Ethernet0
+      condition: (.tags.source == "spine1") and (.tags.oid == "0x1000000000002")
+      overwrite: true
+  add-iface-spine1-ethernet8:
+    event-add-tag:
+      add:
+        interface: Ethernet8
+      condition: (.tags.source == "spine1") and (.tags.oid == "0x1000000000003")
+      overwrite: true
+  add-queue-leaf1-ethernet0-3:
+    event-add-tag:
+      add:
+        interface: Ethernet0
+        queue: '3'
+      condition: (.tags.source == "Leaf1") and (.tags.oid == "0x15000000000013")
+      overwrite: true
+  add-queue-leaf1-ethernet4-4:
+    event-add-tag:
+      add:
+        interface: Ethernet4
+        queue: '4'
+      condition: (.tags.source == "Leaf1") and (.tags.oid == "0x15000000000044")
+      overwrite: true
+  add-queue-leaf2-ethernet0-3:
+    event-add-tag:
+      add:
+        interface: Ethernet0
+        queue: '3'
+      condition: (.tags.source == "leaf2") and (.tags.oid == "0x15000000000013")
+      overwrite: true
+  add-queue-spine1-ethernet0-0:
+    event-add-tag:
+      add:
+        interface: Ethernet0
+        queue: '0'
+      condition: (.tags.source == "spine1") and (.tags.oid == "0x15000000000010")
+      overwrite: true
+  add-queue-spine1-ethernet0-3:
+    event-add-tag:
+      add:
+        interface: Ethernet0
+        queue: '3'
+      condition: (.tags.source == "spine1") and (.tags.oid == "0x15000000000013")
+      overwrite: true
+  add-queue-spine1-ethernet8-3:
+    event-add-tag:
+      add:
+        interface: Ethernet8
+        queue: '3'
+      condition: (.tags.source == "spine1") and (.tags.oid == "0x15000000000083")
+      overwrite: true
+  sai-extract-0:
+    event-extract-tags:
+      overwrite: true
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_PFC_(?P<priority>[0-7])_RX_PKTS$
+  sai-extract-1:
+    event-extract-tags:
+      overwrite: true
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_PFC_(?P<priority>[0-7])_TX_PKTS$
+  sai-extract-10:
+    event-extract-tags:
+      overwrite: true
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_IF_IN_ERRORS$
+  sai-extract-11:
+    event-extract-tags:
+      overwrite: true
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_IF_OUT_ERRORS$
+  sai-extract-12:
+    event-extract-tags:
+      overwrite: true
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_IF_IN_DISCARDS$
+  sai-extract-13:
+    event-extract-tags:
+      overwrite: true
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_IF_OUT_DISCARDS$
+  sai-extract-14:
+    event-extract-tags:
+      overwrite: true
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_PAUSE_RX_PKTS$
+  sai-extract-15:
+    event-extract-tags:
+      overwrite: true
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_PAUSE_TX_PKTS$
+  sai-extract-16:
+    event-extract-tags:
+      overwrite: true
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_QUEUE_STAT_SHARED_WATERMARK_BYTES$
+  sai-extract-17:
+    event-extract-tags:
+      overwrite: true
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_QUEUE_STAT_WATERMARK_BYTES$
+  sai-extract-18:
+    event-extract-tags:
+      overwrite: true
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_QUEUE_STAT_CURR_OCCUPANCY_BYTES$
+  sai-extract-19:
+    event-extract-tags:
+      overwrite: true
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_QUEUE_STAT_BYTES$
+  sai-extract-2:
+    event-extract-tags:
+      overwrite: true
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_IF_IN_OCTETS$
+  sai-extract-20:
+    event-extract-tags:
+      overwrite: true
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_QUEUE_STAT_PACKETS$
+  sai-extract-21:
+    event-extract-tags:
+      overwrite: true
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_QUEUE_STAT_DROPPED_BYTES$
+  sai-extract-22:
+    event-extract-tags:
+      overwrite: true
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_QUEUE_STAT_DROPPED_PACKETS$
+  sai-extract-23:
+    event-extract-tags:
+      overwrite: true
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_QUEUE_STAT_WRED_ECN_MARKED_BYTES$
+  sai-extract-24:
+    event-extract-tags:
+      overwrite: true
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_QUEUE_STAT_WRED_ECN_MARKED_PACKETS$
+  sai-extract-3:
+    event-extract-tags:
+      overwrite: true
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_IF_OUT_OCTETS$
+  sai-extract-4:
+    event-extract-tags:
+      overwrite: true
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_IF_IN_UCAST_PKTS$
+  sai-extract-5:
+    event-extract-tags:
+      overwrite: true
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_IF_OUT_UCAST_PKTS$
+  sai-extract-6:
+    event-extract-tags:
+      overwrite: true
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_IF_IN_MULTICAST_PKTS$
+  sai-extract-7:
+    event-extract-tags:
+      overwrite: true
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_IF_OUT_MULTICAST_PKTS$
+  sai-extract-8:
+    event-extract-tags:
+      overwrite: true
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_IF_IN_BROADCAST_PKTS$
+  sai-extract-9:
+    event-extract-tags:
+      overwrite: true
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_IF_OUT_BROADCAST_PKTS$
+  sai-rename-0:
+    event-strings:
+      transforms:
+      - replace:
+          apply-on: name
+          new: fabricgym_pfc_in_priority_pkts
+          old: ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_PFC_(?P<priority>[0-7])_RX_PKTS$
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_PFC_(?P<priority>[0-7])_RX_PKTS$
+  sai-rename-1:
+    event-strings:
+      transforms:
+      - replace:
+          apply-on: name
+          new: fabricgym_pfc_out_priority_pkts
+          old: ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_PFC_(?P<priority>[0-7])_TX_PKTS$
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_PFC_(?P<priority>[0-7])_TX_PKTS$
+  sai-rename-10:
+    event-strings:
+      transforms:
+      - replace:
+          apply-on: name
+          new: fabricgym_iface_in_errors
+          old: ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_IF_IN_ERRORS$
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_IF_IN_ERRORS$
+  sai-rename-11:
+    event-strings:
+      transforms:
+      - replace:
+          apply-on: name
+          new: fabricgym_iface_out_errors
+          old: ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_IF_OUT_ERRORS$
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_IF_OUT_ERRORS$
+  sai-rename-12:
+    event-strings:
+      transforms:
+      - replace:
+          apply-on: name
+          new: fabricgym_iface_in_discards
+          old: ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_IF_IN_DISCARDS$
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_IF_IN_DISCARDS$
+  sai-rename-13:
+    event-strings:
+      transforms:
+      - replace:
+          apply-on: name
+          new: fabricgym_iface_out_discards
+          old: ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_IF_OUT_DISCARDS$
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_IF_OUT_DISCARDS$
+  sai-rename-14:
+    event-strings:
+      transforms:
+      - replace:
+          apply-on: name
+          new: fabricgym_iface_in_mac_pause_frames
+          old: ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_PAUSE_RX_PKTS$
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_PAUSE_RX_PKTS$
+  sai-rename-15:
+    event-strings:
+      transforms:
+      - replace:
+          apply-on: name
+          new: fabricgym_iface_out_mac_pause_frames
+          old: ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_PAUSE_TX_PKTS$
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_PAUSE_TX_PKTS$
+  sai-rename-16:
+    event-strings:
+      transforms:
+      - replace:
+          apply-on: name
+          new: fabricgym_queue_shared_watermark_bytes
+          old: ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_QUEUE_STAT_SHARED_WATERMARK_BYTES$
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_QUEUE_STAT_SHARED_WATERMARK_BYTES$
+  sai-rename-17:
+    event-strings:
+      transforms:
+      - replace:
+          apply-on: name
+          new: fabricgym_queue_watermark_bytes
+          old: ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_QUEUE_STAT_WATERMARK_BYTES$
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_QUEUE_STAT_WATERMARK_BYTES$
+  sai-rename-18:
+    event-strings:
+      transforms:
+      - replace:
+          apply-on: name
+          new: fabricgym_queue_current_occupancy_bytes
+          old: ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_QUEUE_STAT_CURR_OCCUPANCY_BYTES$
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_QUEUE_STAT_CURR_OCCUPANCY_BYTES$
+  sai-rename-19:
+    event-strings:
+      transforms:
+      - replace:
+          apply-on: name
+          new: fabricgym_queue_out_bytes
+          old: ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_QUEUE_STAT_BYTES$
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_QUEUE_STAT_BYTES$
+  sai-rename-2:
+    event-strings:
+      transforms:
+      - replace:
+          apply-on: name
+          new: fabricgym_iface_in_octets
+          old: ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_IF_IN_OCTETS$
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_IF_IN_OCTETS$
+  sai-rename-20:
+    event-strings:
+      transforms:
+      - replace:
+          apply-on: name
+          new: fabricgym_queue_out_pkts
+          old: ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_QUEUE_STAT_PACKETS$
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_QUEUE_STAT_PACKETS$
+  sai-rename-21:
+    event-strings:
+      transforms:
+      - replace:
+          apply-on: name
+          new: fabricgym_queue_dropped_bytes
+          old: ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_QUEUE_STAT_DROPPED_BYTES$
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_QUEUE_STAT_DROPPED_BYTES$
+  sai-rename-22:
+    event-strings:
+      transforms:
+      - replace:
+          apply-on: name
+          new: fabricgym_queue_dropped_pkts
+          old: ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_QUEUE_STAT_DROPPED_PACKETS$
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_QUEUE_STAT_DROPPED_PACKETS$
+  sai-rename-23:
+    event-strings:
+      transforms:
+      - replace:
+          apply-on: name
+          new: fabricgym_queue_ecn_marked_bytes
+          old: ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_QUEUE_STAT_WRED_ECN_MARKED_BYTES$
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_QUEUE_STAT_WRED_ECN_MARKED_BYTES$
+  sai-rename-24:
+    event-strings:
+      transforms:
+      - replace:
+          apply-on: name
+          new: fabricgym_queue_ecn_marked_pkts
+          old: ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_QUEUE_STAT_WRED_ECN_MARKED_PACKETS$
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_QUEUE_STAT_WRED_ECN_MARKED_PACKETS$
+  sai-rename-3:
+    event-strings:
+      transforms:
+      - replace:
+          apply-on: name
+          new: fabricgym_iface_out_octets
+          old: ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_IF_OUT_OCTETS$
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_IF_OUT_OCTETS$
+  sai-rename-4:
+    event-strings:
+      transforms:
+      - replace:
+          apply-on: name
+          new: fabricgym_iface_in_unicast_pkts
+          old: ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_IF_IN_UCAST_PKTS$
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_IF_IN_UCAST_PKTS$
+  sai-rename-5:
+    event-strings:
+      transforms:
+      - replace:
+          apply-on: name
+          new: fabricgym_iface_out_unicast_pkts
+          old: ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_IF_OUT_UCAST_PKTS$
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_IF_OUT_UCAST_PKTS$
+  sai-rename-6:
+    event-strings:
+      transforms:
+      - replace:
+          apply-on: name
+          new: fabricgym_iface_in_multicast_pkts
+          old: ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_IF_IN_MULTICAST_PKTS$
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_IF_IN_MULTICAST_PKTS$
+  sai-rename-7:
+    event-strings:
+      transforms:
+      - replace:
+          apply-on: name
+          new: fabricgym_iface_out_multicast_pkts
+          old: ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_IF_OUT_MULTICAST_PKTS$
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_IF_OUT_MULTICAST_PKTS$
+  sai-rename-8:
+    event-strings:
+      transforms:
+      - replace:
+          apply-on: name
+          new: fabricgym_iface_in_broadcast_pkts
+          old: ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_IF_IN_BROADCAST_PKTS$
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_IF_IN_BROADCAST_PKTS$
+  sai-rename-9:
+    event-strings:
+      transforms:
+      - replace:
+          apply-on: name
+          new: fabricgym_iface_out_broadcast_pkts
+          old: ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_IF_OUT_BROADCAST_PKTS$
+      value-names:
+      - ^/COUNTERS/oid:(?P<oid>0x[0-9a-f]+)/SAI_PORT_STAT_IF_OUT_BROADCAST_PKTS$
+subscriptions:
+  counters_db:
+    mode: stream
+    paths:
+    - COUNTERS/oid:0x1000000000002
+    - COUNTERS/oid:0x1000000000003
+    - COUNTERS/oid:0x1000000000004
+    - COUNTERS/oid:0x15000000000010
+    - COUNTERS/oid:0x15000000000013
+    - COUNTERS/oid:0x15000000000044
+    - COUNTERS/oid:0x15000000000083
+    sample-interval: 1s
+    stream-mode: sample
+    target: COUNTERS_DB
+targets:
+  Leaf1:
+    address: 192.0.2.2:50051
+    name: Leaf1
+    password: admin
+    skip-verify: true
+    subscriptions:
+    - counters_db
+    username: admin
+  leaf2:
+    address: 192.0.2.3:9339
+    name: leaf2
+    password: admin
+    subscriptions:
+    - counters_db
+    tls-ca: /etc/fabricgym/gnmi-certs/leaf2/ca.cer
+    tls-cert: /etc/fabricgym/gnmi-certs/leaf2/client.cer
+    tls-key: /etc/fabricgym/gnmi-certs/leaf2/client.key
+    username: admin
+  spine1:
+    address: 192.0.2.1:8080
+    insecure: true
+    name: spine1
+    password: admin
+    subscriptions:
+    - counters_db
+    username: admin

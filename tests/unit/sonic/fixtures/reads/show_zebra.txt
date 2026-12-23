@@ -1,0 +1,29 @@
+Zebra started at time Tue Nov 24 20:39:06 2026
+Zebra RIB sweep happened at Tue Nov 24 20:39:06 2026
+ OS                             Linux(6.12.41+deb13-sonic-amd64)   
+ ECMP Maximum                   514                                
+ v4 Forwarding                  On                                 
+ v6 Forwarding                  On                                 
+ MPLS                           Off                                
+ EVPN                           Off                                
+ Kernel socket buffer size      90000000                           
+ v6 Route Replace Semantics     Delete then Add                    
+ VRF                            l3mdev Available                   
+ v6 with v4 nexthop             Unavaliable                        
+ ASIC offload                   Used                               
+ RA                             Compiled in                        
+ RFC 5549                       BGP is not using                   
+ Kernel NHG                     Available                          
+ Allow Non FRR route deletion   No                                 
+ v4 All LinkDown Routes         Off                                
+ v4 Default LinkDown Routes     Off                                
+ v6 All LinkDown Routes         Off                                
+ v6 Default LinkDown Routes     Off                                
+ v4 All MC Forwarding           Off                                
+ v4 Default MC Forwarding       Off                                
+ v6 All MC Forwarding           Off                                
+ v6 Default MC Forwarding       Off                                
+
+                            Route      Route      Neighbor   LSP        LSP
+VRF                         Installs   Removals    Updates   Installs   Removals
+default                          228          0          0          0          0

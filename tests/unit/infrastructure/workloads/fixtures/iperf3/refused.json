@@ -1,0 +1,11 @@
+{
+	"start":	{
+		"connected":	[],
+		"version":	"iperf 3.19.1",
+		"system_info":	"Linux h1 6.10.14-linuxkit #1 SMP Wed Sep  3 15:35:15 UTC 2025 aarch64"
+	},
+	"intervals":	[],
+	"end":	{
+	},
+	"error":	"unable to connect to server - server may have stopped running or use a different port, firewall issue, etc.: Connection refused"
+}

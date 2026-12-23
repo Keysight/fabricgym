@@ -1,0 +1,21 @@
+file_kind: physical_inventory
+name: clos-2x2-aresone
+defaults:
+  kind: sonic
+  credentials: sonic-admin
+nodes:
+  spine-a: { role: spine, host: spine-a.test.local }
+  spine-b: { role: spine, host: spine-b.test.local }
+  leaf-a:  { role: leaf,  host: leaf-a.test.local }
+  leaf-b:  { role: leaf,  host: leaf-b.test.local }
+  aresone-p1: { role: host, kind: ixos, credentials: aresone-admin, chassis: aresone1, host: aresone1.test.local, ports: ["1.1.1"] }
+  aresone-p2: { role: host, kind: ixos, credentials: aresone-admin, chassis: aresone1, host: aresone1.test.local, ports: ["1.1.2"] }
+  aresone-p3: { role: host, kind: ixos, credentials: aresone-admin, chassis: aresone1, host: aresone1.test.local, ports: ["1.2.1"] }
+  aresone-p4: { role: host, kind: ixos, credentials: aresone-admin, chassis: aresone1, host: aresone1.test.local, ports: ["1.2.2"] }
+links:
+  - { a: [aresone-p1, "1.1.1"], b: [leaf-a, Ethernet0] }
+  - { a: [aresone-p2, "1.1.2"], b: [leaf-a, Ethernet4] }
+  - { a: [aresone-p3, "1.2.1"], b: [leaf-b, Ethernet0] }
+  - { a: [aresone-p4, "1.2.2"], b: [leaf-b, Ethernet4] }
+  - { a: [spine-a, Ethernet96], b: [leaf-a, Ethernet96] }
+  - { a: [spine-b, Ethernet96], b: [leaf-b, Ethernet96] }

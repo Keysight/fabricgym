@@ -1,0 +1,10 @@
+# Candidate A virtual fabric: 2x2 Clos of Linux routers running BIRD with fast
+# BGP timers and ECMP (the bird-bgp-fast preset). See
+# https://keysight.github.io/fabricgym/contributing/design/link-failure.html; run it with `fabricgym experiment run`.
+fabric: link-failure-clos
+topology: clos
+size: { spines: 2, leaves: 2, hosts_per_leaf: 4 }
+roles:
+  spine: { nos: linux, routing: bird-bgp-fast }
+  leaf:  { nos: linux, routing: bird-bgp-fast }
+  host:  { nos: linux }

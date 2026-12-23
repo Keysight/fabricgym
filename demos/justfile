@@ -1,0 +1,27 @@
+# FabricGym demo task runner
+# Usage:  just --list        (from this directory)
+
+# Default: show available recipes
+default:
+    @just --list
+
+# Remove every demo's artifact directory, for a clean run
+cleanup:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd "{{ justfile_directory() }}"
+    # Each script writes to a directory named after itself, so derive the
+    # targets from the scripts rather than hardcoding them — a new demo is
+    # then cleaned without touching this recipe.
+    removed=0
+    for script in *.sh; do
+        dir="${script%.sh}"
+        if [ -d "$dir" ]; then
+            rm -rf "$dir"
+            echo "removed $dir/"
+            removed=$((removed + 1))
+        fi
+    done
+    if [ "$removed" -eq 0 ]; then
+        echo "nothing to clean"
+    fi

@@ -1,0 +1,285 @@
+{
+  "$defs": {
+    "CounterPollConfig": {
+      "additionalProperties": false,
+      "description": "How often a switch refreshes its hardware counters, per counter group.\n\nAuthored in the `defaults:`/`roles:`/`nodes:` cascade for switch roles\nonly; tiers merge field-wise, so a `nodes:` entry can refine one group and\ninherit the rest. A group left unset keeps the device's own interval.\nIntervals are in milliseconds. The device's driver sets the bounds each\ngroup accepts; a fabric asking for more than the driver can honour is\nrefused at build.",
+      "properties": {
+        "port_ms": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Polling interval in milliseconds for the port counters.",
+          "title": "Port Ms"
+        },
+        "queue_watermark_ms": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Polling interval in milliseconds for the queue watermarks.",
+          "title": "Queue Watermark Ms"
+        },
+        "pg_watermark_ms": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Polling interval in milliseconds for the priority-group watermarks.",
+          "title": "Pg Watermark Ms"
+        }
+      },
+      "title": "CounterPollConfig",
+      "type": "object"
+    },
+    "L2Config": {
+      "additionalProperties": false,
+      "description": "Fabric-owned L2 intent for a tier's switch nodes: one VLAN bridging\nthe node's bound links, optionally with an SVI gateway. Authored in the\n`defaults:`/`roles:`/`nodes:` cascade; tiers merge field-wise (VLAN\ntypically at `roles:`, `svi_ip` at `nodes:` \u2014 leaves can share a VLAN,\nnever an SVI address), so every field is optional per tier.\n``resolved()`` enforces completeness once the cascade collapses.",
+      "properties": {
+        "vlan": {
+          "anyOf": [
+            {
+              "maximum": 4094,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "VLAN id bridging the node's bound links.",
+          "title": "Vlan"
+        },
+        "member_links": {
+          "anyOf": [
+            {
+              "enum": [
+                "all",
+                "host",
+                "fabric"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Which bound links join the VLAN (default: all).",
+          "title": "Member Links"
+        },
+        "svi_ip": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional VLAN_INTERFACE gateway, CIDR (e.g. '192.0.2.1/24').",
+          "title": "Svi Ip"
+        },
+        "tagged": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Tag VLAN members (default: false).",
+          "title": "Tagged"
+        }
+      },
+      "title": "L2Config",
+      "type": "object"
+    },
+    "NodeOverride": {
+      "additionalProperties": false,
+      "description": "Per-logical-node binding override.\n\nCarries only the fields needed to express template-vs-default\ndeviations: a different profile name, or per-node template-param\noverrides. Physical facts (host, credentials, kind) live in the\nPhysicalInventory artifact.",
+      "properties": {
+        "profile": {
+          "title": "Profile",
+          "type": "string"
+        },
+        "defaults": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "default": {},
+          "title": "Defaults",
+          "type": "object"
+        },
+        "config_mode": {
+          "default": "managed",
+          "title": "Config Mode",
+          "type": "string"
+        },
+        "config_source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Config Source"
+        },
+        "qos": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Qos"
+        },
+        "l2": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/L2Config"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "counter_poll": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CounterPollConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "profile"
+      ],
+      "title": "NodeOverride",
+      "type": "object"
+    },
+    "NodeRole": {
+      "description": "Role of a node in the topology graph: super_spine, spine, leaf, rail, or host.",
+      "enum": [
+        "super_spine",
+        "spine",
+        "leaf",
+        "rail",
+        "host"
+      ],
+      "title": "NodeRole",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Template-to-role binding. Platform-agnostic. The same binding works\nagainst a 4-switch lab, a 64-switch containerlab sim, or a 1000-switch\nproduction fabric, given a matching inventory.",
+  "properties": {
+    "file_kind": {
+      "default": "binding",
+      "title": "File Kind",
+      "type": "string"
+    },
+    "defaults": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "propertyNames": {
+        "$ref": "#/$defs/NodeRole"
+      },
+      "title": "Defaults",
+      "type": "object"
+    },
+    "overrides": {
+      "additionalProperties": {
+        "$ref": "#/$defs/NodeOverride"
+      },
+      "default": {},
+      "title": "Overrides",
+      "type": "object"
+    },
+    "template_params": {
+      "additionalProperties": true,
+      "default": {},
+      "title": "Template Params",
+      "type": "object"
+    },
+    "qos_defaults": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "default": {},
+      "propertyNames": {
+        "$ref": "#/$defs/NodeRole"
+      },
+      "title": "Qos Defaults",
+      "type": "object"
+    },
+    "l2_defaults": {
+      "additionalProperties": {
+        "$ref": "#/$defs/L2Config"
+      },
+      "default": {},
+      "propertyNames": {
+        "$ref": "#/$defs/NodeRole"
+      },
+      "title": "L2 Defaults",
+      "type": "object"
+    },
+    "counter_poll_defaults": {
+      "additionalProperties": {
+        "$ref": "#/$defs/CounterPollConfig"
+      },
+      "default": {},
+      "propertyNames": {
+        "$ref": "#/$defs/NodeRole"
+      },
+      "title": "Counter Poll Defaults",
+      "type": "object"
+    }
+  },
+  "required": [
+    "defaults"
+  ],
+  "title": "RoleBinding",
+  "type": "object"
+}

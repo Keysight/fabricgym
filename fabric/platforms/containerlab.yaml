@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=../schemas/platform.json
+file_kind: platform
+name: containerlab
+deployer: containerlab
+addressing:
+  source: allocate
+  fabric_base: "10.0.0.0/16"
+  host_base: "10.1.0.0/16"
+  fabric_prefix: 31
+  host_prefix: 31
+role_defaults:
+  spine: {nos: sonic, version: "202305", routing: bird-bgp}
+  leaf: {nos: sonic, version: "202305", routing: bird-bgp}
+  host: {nos: linux}
+# Installed NOS plugins contribute their kinds' mappings by deployer, so every
+# `deployer: containerlab` platform gets them whatever its `name:` (the SONiC
+# package supplies `sonic` and `sonic-vm`; the NX-OS package, `nxos-9300v` and
+# `nxos-9500v`, from fabricgym/nxos/data/). A node whose kind has no mapping
+# here or from a plugin fails at build.
+# An entry written here for a kind replaces the plugin's entry for that kind as a
+# whole (no field-by-field merge): to change an image or a login, copy the whole
+# entry from the plugin's kind_mappings.yaml (fabricgym/sonic/data/ for SONiC)
+# and edit the copy.
+kind_mappings:
+  linux:
+    image_template: "nicolaka/netshoot:v0.15"
+    config_method: exec
+    clab_kind: linux
+    telemetry: [netdev]

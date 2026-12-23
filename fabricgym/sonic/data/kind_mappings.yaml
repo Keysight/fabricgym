@@ -1,0 +1,70 @@
+# Kind mappings the SONiC NOS contributes to each platform, keyed by the
+# platform's deployer (its `deployer:`), then kind: every platform a deployer
+# realizes gets them, whatever the file's `name:` (a lab's label for it).
+# A platform file's own entry for a kind replaces the one here
+# (spec: platforms and defaults). Loaded by fabricgym.sonic's NOS definition.
+containerlab:
+  sonic:
+    image_template: "docker-sonic-vs:{nos_version}"
+    # No registry publishes docker-sonic-vs; SONiC's build server names its
+    # branches after the release, the profile's nos_version.
+    image_source: |-
+      Load it once from SONiC's build server (the image is built for amd64 only):
+        curl -L -o docker-sonic-vs.gz 'https://sonic-build.azurewebsites.net/api/sonic/artifacts?branchName={nos_version}&platform=vs&target=target/docker-sonic-vs.gz'
+        docker load -i docker-sonic-vs.gz
+        docker tag docker-sonic-vs:latest {image}
+    config_method: exec
+    clab_kind: linux
+    # docker-sonic-vs has no gNMI server; the netdev source reads its interfaces.
+    telemetry: [netdev]
+    boot_delay: 60
+    # docker-sonic-vs creates its Ethernet0, Ethernet4, ... ports itself from
+    # eth1, eth2, ..., so links attach as ethN (the port's position).
+    endpoint_format: "eth{index}"
+    # The shared FRR template writes /etc/sonic/frr, a physical switch's host
+    # dir bind-mounted as the bgp container's /etc/frr; this single-container
+    # image has only /etc/frr.
+    boot_commands:
+      - "sh -c 'mkdir -p /etc/sonic && ln -sfn /etc/frr /etc/sonic/frr'"
+    resources:
+      shm_size: "4gb"
+  # SONiC as a VM (vrnetlab's sonic-vm kind): full SONiC with a gNMI server,
+  # about 4 GB of RAM per node. It boots its own NOS and is configured over
+  # SSH once up (vrnetlab's default login).
+  sonic-vm:
+    image_template: "vrnetlab/sonic_sonic-vs:{nos_version}"
+    image_source: |-
+      Build it locally with vrnetlab (https://github.com/srl-labs/vrnetlab) from SONiC's VM disk image:
+        curl -L -o sonic-vs.img.gz 'https://sonic-build.azurewebsites.net/api/sonic/artifacts?branchName={nos_version}&platform=vs&target=target/sonic-vs.img.gz'
+        gunzip sonic-vs.img.gz
+      then build vrnetlab's sonic directory as its README describes, and check the result is tagged {image}.
+    config_method: ssh
+    clab_kind: sonic-vm
+    telemetry: [gnmi]
+    # vrnetlab maps eth1, eth2, ... to Ethernet0, Ethernet4, ...
+    endpoint_format: "eth{index}"
+    ssh:
+      username: admin
+      password: admin
+      sudo: true
+      ready_timeout_s: 900
+      prepare_commands:
+        # The image boots a full T1 layout (addresses on every port in
+        # 10.0.0.0/8, BGP neighbours, a Loopback0, VLANs, port channels) and
+        # a BGP ASN that bgpcfgd would render alongside the FRR template's.
+        # Drop them, reload, and wait for swss and bgp to come back.
+        # `config reload` refuses, before changing anything, until SONiC is
+        # ready for it (swss up long enough, system not starting, delayed
+        # services started), printing "Retry later or use -f". Retry on that
+        # alone, for up to 600 s, never with -f; stop on any other failure.
+        - |-
+          python3 -c "import json, subprocess; d = json.loads(subprocess.check_output(['sonic-cfggen', '-d', '--print-data'])); [d.pop(t, None) for t in ['INTERFACE', 'BGP_NEIGHBOR', 'LOOPBACK_INTERFACE', 'DEVICE_NEIGHBOR', 'DEVICE_NEIGHBOR_METADATA', 'BGP_PEER_RANGE', 'VLAN', 'VLAN_MEMBER', 'VLAN_INTERFACE', 'PORTCHANNEL', 'PORTCHANNEL_MEMBER', 'PORTCHANNEL_INTERFACE', 'ACL_TABLE', 'ACL_RULE']]; d.get('DEVICE_METADATA', {}).get('localhost', {}).pop('bgp_asn', None); json.dump(d, open('/etc/sonic/config_db.json', 'w'), indent=4)"
+        - |-
+          sh -c 'end=$(($(date +%s) + 600)); while :; do out=$(config reload -y 2>&1) && { echo "$out"; exit 0; }; case "$out" in *"Retry later"*) ;; *) echo "$out" >&2; exit 1 ;; esac; if [ "$(date +%s)" -ge "$end" ]; then echo "SONiC was not ready for config reload within 600 s: $out" >&2; exit 1; fi; sleep 10; done'
+        - |-
+          timeout 600 sh -c 'until docker ps --format "{{.Names}}" | grep -qx bgp && docker ps --format "{{.Names}}" | grep -qx swss; do sleep 5; done'
+# Both physical platforms (physical, physical-l2) use the physical deployer.
+physical:
+  sonic:
+    config_method: ssh
+    telemetry: [gnmi]

@@ -1,0 +1,1 @@
+"""NOS-specific configuration adapters."""

@@ -1,0 +1,5 @@
+# Contract fixture — pinned by tests/integration/fabric; edits require
+# FABRICGYM_UPDATE_GOLDEN=1 golden regen + review. Pairs with
+# fabric/examples/nic-host-linux.yaml.
+site: example-nic-host
+where: nic-host

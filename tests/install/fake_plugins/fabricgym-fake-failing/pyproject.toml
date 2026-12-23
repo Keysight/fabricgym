@@ -1,0 +1,17 @@
+# A plugin whose initialize step fails.
+[project]
+name = "fabricgym-fake-failing"
+version = "1.0.0"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.entry-points."fabricgym.setup"]
+fabricgym-fake-failing = "fgfake_failing:COMPONENT"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["fgfake_failing"]
+

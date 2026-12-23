@@ -1,0 +1,37 @@
+{
+  "10.0.0.0/24":[
+    {
+      "prefix":"10.0.0.0/24",
+      "prefixLen":24,
+      "protocol":"connected",
+      "vrfId":0,
+      "vrfName":"default",
+      "selected":true,
+      "destSelected":true,
+      "distance":0,
+      "metric":0,
+      "installed":true,
+      "offloaded":true,
+      "table":254,
+      "internalStatus":16,
+      "internalFlags":264,
+      "internalNextHopNum":1,
+      "internalNextHopActiveNum":1,
+      "nexthopGroupId":12,
+      "installedNexthopGroupId":12,
+      "receivedNexthopGroupId":12,
+      "uptime":"00:01:46",
+      "nexthops":[
+        {
+          "flags":3,
+          "fib":true,
+          "directlyConnected":true,
+          "interfaceIndex":2,
+          "interfaceName":"eth0",
+          "active":true,
+          "weight":1
+        }
+      ]
+    }
+  ]
+}

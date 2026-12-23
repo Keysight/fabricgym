@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "name": "fabricgym-site",
+  "description": "FabricGym's documentation site: its layout and its look",
+  "styles": {
+    "layout": {
+      "description": "A top bar of sections, a section sidebar, the page and its contents rail, on the default look",
+      "css": [
+        "layout.css"
+      ]
+    },
+    "fabricgym": {
+      "description": "FabricGym's look: slate neutrals, electric blue, both themes",
+      "css": [
+        "fabricgym.css"
+      ]
+    }
+  }
+}

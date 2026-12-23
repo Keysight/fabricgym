@@ -1,0 +1,339 @@
+## tach — import-boundary enforcement for fabricgym.
+##
+## Implements the import bands in docs/site/contributing/architecture.md#bands:
+##   nos  (in-wheel NOS packages: fabricgym.sonic, fabricgym.nxos; see its module below)
+##   entrypoint  (_cli, and the public namespace modules)
+##     -> support  (_analysis, _validation, _reporting, _methodologies)
+##       -> service  (_application, _infrastructure)
+##         -> domain  (_domain)
+##           -> foundation  (_config, _utils, _results)
+##
+## Higher layers may import lower layers. Lower layers may NOT import higher
+## ones. Within a layer, modules may import each other (used here to grandfather
+## existing application <-> infrastructure crossings; do not add new ones).
+##
+## Run via: `just tach`  (or `.venv/bin/tach check`)
+
+exclude = [
+    ".venv",
+    "**/__pycache__",
+    "tests",
+    "docs",
+    "docs-tools",
+    "scripts",
+    "tools",
+    "telemetry",
+    "containerlab",
+    "workloads",        # repo-level scripts dir (not fabricgym.workloads)
+    "fabric",           # repo-level fabric configs (not fabricgym.fabric)
+    "config",           # repo-level YAML configs (not fabricgym._config)
+    "dashboards",
+    "report_output",
+    "reports",
+    "results",
+    "htmlcov",
+    "tmp",
+]
+
+source_roots = ["."]
+
+forbid_circular_dependencies = true
+
+## `entrypoint` is closed: the `nos` layer above it reaches only the public
+## modules (and `_cli`, which the package-boundary test refuses), never the
+## bands below. The bands below it are unaffected.
+layers = [
+    "nos",
+    { name = "entrypoint", closed = true },
+    "support",
+    "service",
+    "domain",
+    "foundation",
+]
+
+## `fabricgym` itself only contains __init__.py / __main__.py / version.py;
+## marking it `utility` lets any layer reach `fabricgym.__version__` without
+## the parent inheriting an entrypoint classification.
+[[modules]]
+path = "fabricgym"
+utility = true
+
+[[modules]]
+path = "fabricgym._cli"
+layer = "entrypoint"
+
+[[modules]]
+path = "fabricgym._analysis"
+layer = "support"
+
+[[modules]]
+path = "fabricgym._validation"
+layer = "support"
+
+[[modules]]
+path = "fabricgym._reporting"
+layer = "support"
+
+[[modules]]
+path = "fabricgym._methodologies"
+layer = "support"
+
+[[modules]]
+path = "fabricgym.workloads"
+layer = "entrypoint"
+utility = true
+
+[[modules]]
+path = "fabricgym.analysis"
+layer = "entrypoint"
+utility = true
+
+[[modules]]
+path = "fabricgym.fabric"
+layer = "entrypoint"
+utility = true
+
+[[modules]]
+path = "fabricgym.trials"
+layer = "entrypoint"
+utility = true
+
+[[modules]]
+path = "fabricgym.methodologies"
+layer = "entrypoint"
+utility = true
+
+[[modules]]
+path = "fabricgym.runs"
+layer = "entrypoint"
+utility = true
+
+[[modules]]
+path = "fabricgym.reporting"
+layer = "entrypoint"
+utility = true
+
+[[modules]]
+path = "fabricgym.installation"
+layer = "entrypoint"
+utility = true
+
+[[modules]]
+path = "fabricgym.telemetry"
+layer = "entrypoint"
+utility = true
+
+[[modules]]
+path = "fabricgym.fabric.templates"
+layer = "entrypoint"
+utility = true
+
+[[modules]]
+path = "fabricgym.impairments"
+layer = "entrypoint"
+utility = true
+
+[[modules]]
+path = "fabricgym.testing"
+layer = "entrypoint"
+utility = true
+
+## In-wheel NOS packages are built like outside NOS plugins: they import
+## only the public modules (`depends_on`), and nothing in core imports them,
+## since core reaches them through the `fabricgym.nos` entry point. The `nos`
+## layer above every band is what enforces the second half: tach's
+## `visibility` is checked only against other modules' `depends_on` lists,
+## which core modules do not declare, so it would not catch an import.
+## tests/unit/sonic/test_package_boundary.py checks the same boundary for
+## relative and string imports, which tach does not see.
+[[modules]]
+path = "fabricgym.sonic"
+layer = "nos"
+depends_on = [
+    "fabricgym", "fabricgym.analysis", "fabricgym.fabric", "fabricgym.fabric.templates",
+    "fabricgym.impairments", "fabricgym.installation", "fabricgym.methodologies",
+    "fabricgym.reporting", "fabricgym.runs", "fabricgym.telemetry", "fabricgym.testing",
+    "fabricgym.trials", "fabricgym.workloads",
+]
+
+[[modules]]
+path = "fabricgym.nxos"
+layer = "nos"
+depends_on = [
+    "fabricgym", "fabricgym.analysis", "fabricgym.fabric", "fabricgym.fabric.templates",
+    "fabricgym.impairments", "fabricgym.installation", "fabricgym.methodologies",
+    "fabricgym.reporting", "fabricgym.runs", "fabricgym.telemetry", "fabricgym.testing",
+    "fabricgym.trials", "fabricgym.workloads",
+]
+
+[[modules]]
+path = "fabricgym._application"
+layer = "service"
+
+[[modules]]
+path = "fabricgym._infrastructure"
+layer = "service"
+
+[[modules]]
+path = "fabricgym._domain"
+layer = "domain"
+
+[[modules]]
+path = "fabricgym._config"
+layer = "foundation"
+
+[[modules]]
+path = "fabricgym._utils"
+layer = "foundation"
+
+[[modules]]
+path = "fabricgym._results"
+layer = "foundation"
+
+## Public-namespace interfaces — each `expose` list mirrors the live
+## `__all__` of the corresponding shim. Anything not listed
+## here is not part of the public surface: importing it *through* the
+## shim (rather than the internal path) fails `just tach`.
+
+[[interfaces]]
+expose = [
+    "AdaptiveSamplingStrategy", "FixedIterationStrategy", "SamplingStrategy",
+    "analyze_ecmp_distribution", "calculate_confidence_interval",
+    "calculate_repeatability_metrics", "calculate_robust_metrics",
+    "detect_outliers_iqr", "interval_jfi", "jain_index", "overall_jfi",
+    "pairwise_significance_test", "random_hashing_expectation", "rocev2_ib_mtu",
+    "rocev2_protocol_overhead", "trim_window", "validate_distribution",
+]
+from = ["fabricgym.analysis"]
+
+[[interfaces]]
+expose = [
+    "AdminChange", "AttestationResult", "BgpIdentity", "BgpSession", "BgpdUnreachable",
+    "BoundInterface", "BoundLink", "BoundNode", "BoundTopology", "ClabImportRule",
+    "CounterPollIntervals", "Credential", "CredentialStore", "DeclaredAddressing",
+    "DeclaredLinkAddress", "DeclaredSvi", "DeployedInterface", "DeployedLink", "DeployedNode",
+    "DeployedTopology", "DeploymentState", "DesiredBundle", "DesiredCounterPoll", "DesiredInterface", "DesiredQos",
+    "DesiredSvi", "DesiredVlanMember", "DriftError", "DriverCapabilities", "EcnMarking", "ExecutorConfig",
+    "FabricError", "GnmiConfig", "GnmiMtlsCredential", "GnmiTlsMode", "LiveBundle", "LiveNodeState",
+    "LiveRouterInterface", "ManagedSSHExecutor", "MergeCommandPlan", "MergeOp", "MergeTable",
+    "NOSAdapter", "NodeDesiredState", "NodeRole", "NodeSession", "NosDefinition",
+    "NotSupportedByDriver", "NtpStatus", "OctetReading", "PasswordCredential", "PeerInfo",
+    "PortMtu", "PortState", "ProfileRow", "RoutingSummary", "SSHAgentCredential",
+    "SSHKeyCredential", "StateConflict", "StateDiff", "SwitchReadsDefault", "UnknownNosKind",
+    "attest_full", "node_driver", "node_executors", "open_ssh_session", "package_kind_mappings",
+    "package_shipped_files", "parse_lldpctl_json", "port_number", "require_ssh",
+    "resolve_bundles", "sort_ports", "templates", "verify_drift",
+]
+from = ["fabricgym.fabric"]
+
+[[interfaces]]
+expose = [
+    "ClosTemplate", "ExpandedGraph", "FlatTemplate", "GraphLink", "GraphNode",
+    "PointToPointTemplate", "RailOptimizedTemplate", "TemplateDefinition",
+    "TemplateParam", "TopologyTemplate", "register",
+]
+from = ["fabricgym.fabric.templates"]
+
+[[interfaces]]
+expose = [
+    "ComponentStatus", "InitializeDeclined", "Installation", "InstallationError",
+    "InstallationTooOldError", "NoInstallationError", "Notice", "PinRecordError", "PluginInitializeFailed", "PluginNamespaceChanged", "Question", "RefreshReport",
+    "SETUP_GROUP", "SetupComponent", "SetupContext", "SetupReport", "VerifyReport", "add_sink", "current", "ensure_initialized", "open", "refresh", "results_root", "setup",
+    "setup_questions", "verify", "verify_plugin_namespaces",
+]
+from = ["fabricgym.installation"]
+
+[[interfaces]]
+expose = [
+    "Check", "Done", "DoneRun", "Embedded", "EXPERIMENT_TAG", "Experiment", "ExperimentRun", "ExperimentSetup", "FilledSlot", "METHODOLOGY_TAG",
+    "Methodology", "MethodologyError", "MethodologyRegistry", "Next", "Preset", "Problem", "RecordError", "Refused", "SITE_FILES_GROUP",
+    "SITE_FILES_SCHEMA", "SelectionError", "Settle", "Step", "StepContext", "StepFailed", "Target", "TargetError", "CallbackWorkload",
+    "UnknownMethodologyError", "RegisteredWorkload", "as_given", "counter_poll_check", "discover_methodologies",
+    "group_experiments", "load_methodology", "methodology_ids", "methodology_source", "nearest_supported",
+    "no_problems", "no_requirements", "percent_of_range", "record_schema", "records_fingerprint",
+    "site_files_problem", "step_from_dict", "step_to_dict", "stepped",
+]
+from = ["fabricgym.methodologies"]
+
+[[interfaces]]
+expose = [
+    "OTEL_DATA_TABLES", "ParamValue", "PluginPackage", "PluginProvenance", "QueryError",
+    "QueryErrorKind", "QueryResult", "QueryService", "RunEntry", "RunState", "SCHEMAS",
+    "TableInfo", "bind_for_display", "installed_namespaces", "installed_plugin_packages",
+    "namespace_installed", "open_query_service", "plugin_provenance", "run_name", "runs_dir",
+]
+from = ["fabricgym.runs"]
+
+[[interfaces]]
+expose = [
+    "Above", "Aggregate", "AtLeast", "AtMost", "BUFFER_COUNTERS", "BarSpec", "Below",
+    "CURRENT_OCCUPANCY_COUNTER", "CdfSpec", "Chart", "ChartRenderError", "ChartSpec",
+    "Column", "ColumnRef", "Comparison", "Compatibility", "ConflictingEmptyTextError",
+    "Criterion", "DARK_QUALITATIVE_PALETTE", "DARK_SURFACE", "Equals",
+    "ExpandableTableSpec", "FABRICGYM_DARK_TEMPLATE", "FABRICGYM_TEMPLATE",
+    "FromRole", "FromSource", "GenerateResult", "GroupedBarSpec", "HeatmapSpec",
+    "HighlightSpec", "INTERFACE_RATES", "LEAF_SPINE_BYTES", "LineSpec", "ManifestView",
+    "Need", "Outcome", "PFC_TOTALS", "Panel", "PanelOutcome", "PanelRegistry",
+    "PlacementConflictError", "ProbeCache", "QUALITATIVE_PALETTE", "QUEUE_OCCUPANCY",
+    "QUEUE_TOTAL_WATERMARKS", "QUEUE_WATERMARKS", "QueueBufferCounter", "RenderedReport",
+    "Report", "ReportRefused", "ReportRegistry", "Requirement", "Requires", "RoleBinding",
+    "RoleHandle", "RoleRegistry", "RoleSpec", "RunDataLoader", "RunProbe", "RunView",
+    "SHARED_WATERMARK_COUNTER", "ScatterSpec", "Section", "Slot",
+    "SourceHandle", "SourceRegistry", "SourceSpec", "StoredRun", "TableColumnSpec", "TableSchema",
+    "TableSpec", "ThresholdBandSpec", "ThresholdStylingSpec", "UnknownReportError",
+    "UnplacedRequirementError", "WATERMARK_COUNTER", "WorkloadSlot", "any_run", "applies",
+    "bucket_seconds", "buffer_counter_status", "check", "check_panel", "column",
+    "columns_present", "compare_frame", "custom", "default_role_registry", "default_source_registry", "discover_panels", "discover_reports",
+    "eligible", "finding", "format_msg_size", "generate", "has_diagnostic_telemetry", "has_queue_buffer_telemetry", "highlight",
+    "load_report", "ok", "read_artifact", "refuse", "render_chart", "rendered_reports",
+    "report_ids", "requirement", "requires_tiers", "role", "run_panel", "run_reports_dir",
+    "schema_conforms", "shared_workload", "source_available", "source_handle",
+    "sweep_varies", "tabs_for", "topology_tiers",
+]
+from = ["fabricgym.reporting"]
+
+[[interfaces]]
+expose = [
+    "CollectorSettings", "GnmicCollectorConfig", "GnmicSubscription", "GnmicTarget",
+    "TelemetryConfig", "TelemetryError", "TelemetrySession",
+    "TelemetryUnavailableError", "build_gnmic_config",
+    "OtelDatapoint", "OtelRun", "attribute_columns", "otel_sql_session",
+    "read_otel_table", "GnmiBuildContext", "GnmiProfile", "METRIC_NAMES",
+]
+from = ["fabricgym.telemetry"]
+
+[[interfaces]]
+expose = [
+    "ArtifactHandle", "FileSystemRepository", "StorageError",
+    "OtelSettings", "TrialCallable", "TrialContext", "TrialRunResult", "TrialStats", "run",
+]
+from = ["fabricgym.trials"]
+
+[[interfaces]]
+expose = [
+    "ArtifactSpec", "BarSpec", "CdfSpec", "ChartSpec", "DiffSpec", "Drive",
+    "ExpandableTableSpec", "GroupedBarSpec", "HeatmapSpec", "HighlightSpec", "LineSpec",
+    "ParamOverride", "ProgressEvent", "ProgressLevel", "RuntimeContext", "ScatterSpec",
+    "SiteSettings", "TRAFFIC_GENERATOR", "TableColumnSpec", "TableSpec", "ThresholdBandSpec",
+    "ThresholdStylingSpec",
+    "TrafficVerdict", "Workload", "WorkloadCapability", "WorkloadCategory", "WorkloadDefinition",
+    "WorkloadEndpoint", "WorkloadError", "WorkloadKind", "WorkloadMetrics",
+    "WorkloadParam", "WorkloadResult", "WorkloadRunner", "endpoints", "register", "traffic_flowed",
+]
+from = ["fabricgym.workloads"]
+
+[[interfaces]]
+expose = [
+    "ActionFailed", "ActionRecord", "Anchor", "DanglingImpairments", "Impairment",
+    "ImpairmentContext", "ImpairmentDefinition", "ImpairmentError", "ImpairmentSpec",
+    "ImpairmentValidationError", "LedgerCorruptError", "TargetResult", "Trigger",
+    "inject_together", "load_impairments_file", "restore_together",
+]
+from = ["fabricgym.impairments"]
+
+[[interfaces]]
+expose = [
+    "T0_NS", "finished_run", "plugin_problems", "role_violations", "write_experiment_record",
+    "write_gauge", "write_logs", "write_spans", "write_spool",
+]
+from = ["fabricgym.testing"]

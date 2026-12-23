@@ -1,0 +1,54 @@
+# yaml-language-server: $schema=../schemas/platform.json
+file_kind: platform
+name: physical-l2
+deployer: physical
+# L2-only physical labs: fabricgym does not manage L3 on this platform.
+# Bound topologies are written with null IP/prefix_len on every interface;
+# `fabric drift` runs hostname + LLDP only and warns if it observes any
+# configured switch-port IPs (--quiet to suppress).
+#
+# Primary use case: traffic-generator chassis on a single SONiC leaf running
+# pure L2 (one VLAN bridges all chassis ports). The endpoints own their own
+# IPs at workload-run time, so fabricgym has nothing to allocate or adopt for
+# L3 -- but SVIs are NOT out of scope: a profile `l2:` block declaring
+# `svi_ip` deploys via the desired-state path below.
+#
+# Workloads:
+#   - Only WorkloadDefinitions with `requires_l3_addressing=False` may run
+#     against a bound built from this platform (the orchestrator gates on
+#     null interface IPs), such as a workload that drives a traffic chassis.
+#   - IP-based workloads (iperf3, traffic, connectivity) will refuse to
+#     launch with a clear pointer message.
+#
+# Deploy: L3 addressing is not managed (no SSH IP/neighbor config). However,
+# L2/QoS state (VLANs, SVIs, QoS from profile `l2:`/`qos:` blocks) deploys
+# via the desired-state converge->export->attest path, under whichever
+# `convergence:` policy the site sets (permissive by default). This platform
+# is used for L2-only labs where the fabric is a pure switch and the
+# endpoints own their own IPs at workload-run time.
+addressing:
+  source: none
+# No routing default: this platform is addressing source: none, so there
+# are never fabric IPs to render a routing template from, and deploy refuses
+# routing on source: none. A fabric file can't unset a default (the cascade
+# drops null overrides), so the default itself must carry no routing.
+role_defaults:
+  spine: {nos: sonic, version: "202012"}
+  leaf: {nos: sonic, version: "202012"}
+  host: {nos: linux}
+# Installed NOS plugins contribute their kinds' mappings by deployer, so every
+# `deployer: physical` platform gets them whatever its `name:` (the SONiC
+# package supplies `sonic`).
+# An entry written here for a kind replaces the plugin's entry for that kind as a
+# whole (no field-by-field merge): to change an image or a login, copy the whole
+# entry from the plugin's kind_mappings.yaml (fabricgym/sonic/data/ for SONiC)
+# and edit the copy.
+kind_mappings:
+  linux:
+    config_method: ssh
+    telemetry: none
+# kind=ixos needs no entry here: IxOS's NOS definition contributes it to
+# every physical platform (`config_method: none`, `telemetry: none`).
+# fabricgym skips chassis nodes via the `if kind == "ixos"` branches (no
+# SSH executor, no adapter, no L3 push). The traffic generator's own
+# controller owns the chassis at workload-run time.

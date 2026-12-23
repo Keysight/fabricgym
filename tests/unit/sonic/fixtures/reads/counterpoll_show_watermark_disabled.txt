@@ -1,0 +1,11 @@
+Type                        Interval (in ms)    Status
+--------------------------  ------------------  --------
+QUEUE_STAT                  default (10000)     enable
+PORT_STAT                   default (1000)      enable
+PORT_BUFFER_DROP            default (60000)     enable
+RIF_STAT                    default (1000)      enable
+QUEUE_WATERMARK_STAT        default (60000)     disable
+PG_WATERMARK_STAT           default (60000)     disable
+PG_DROP_STAT                default (10000)     enable
+BUFFER_POOL_WATERMARK_STAT  default (60000)     disable
+ACL                         10000               disable

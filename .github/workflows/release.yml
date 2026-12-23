@@ -1,0 +1,95 @@
+# Build a release from a vX.Y.Z tag and publish it to PyPI.
+#
+# =========================================================================
+# NOT YET ENABLED. The publish job is skipped until a maintainer:
+#   1. creates the `fabricgym` project on PyPI (or reserves it with a first
+#      manual upload) and adds a trusted publisher for it: owner keysight,
+#      repository fabricgym, workflow release.yml, environment pypi;
+#   2. creates a GitHub environment named `pypi` (Settings > Environments),
+#      ideally with required reviewers so a tag alone cannot publish;
+#   3. sets the repository variable PYPI_PUBLISH_ENABLED to `true`
+#      (Settings > Secrets and variables > Actions > Variables).
+# Until then a tag still runs every gate below and keeps the built
+# distributions as a workflow artifact.
+# =========================================================================
+#
+# Trusted publishing: PyPI accepts a short-lived OIDC token minted for this
+# workflow and environment. No API token is stored anywhere.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: build and gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup
+        with:
+          go: "true"
+
+      # The version lives only in pyproject.toml; the tag must name it.
+      - name: Tag matches the project version
+        run: |
+          version=$(uv run --no-sync python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match pyproject.toml version $version (expected v$version)"
+            exit 1
+          fi
+
+      - run: uv build
+
+      # The wheel installs on its own and its console script runs.
+      - name: Smoke-test the wheel
+        run: |
+          uv venv "$RUNNER_TEMP/smoke"
+          uv pip install --python "$RUNNER_TEMP/smoke/bin/python" dist/*.whl
+          "$RUNNER_TEMP/smoke/bin/fabricgym" --version
+
+      # Release mode: on a tag GITHUB_REF_TYPE is "tag", so docs::check
+      # refuses any Since: newer than the version being built
+      # (docs-tools/fabricgym_docs/check.py, is_release_build).
+      - run: just docs::test
+      - run: just docs::check
+
+      - name: Core only, no plugins
+        run: uv run --no-sync python .github/scripts/assert_no_plugins.py
+      - run: just docs::site --public -o build/docs-public
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          retention-days: 90
+
+  publish:
+    name: publish to PyPI
+    needs: build
+    # Inert until the steps at the top of this file are done.
+    if: vars.PYPI_PUBLISH_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/project/fabricgym/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      # The PyPA action's documented ref for the current major is release/v1.
+      - uses: pypa/gh-action-pypi-publish@release/v1

@@ -1,0 +1,15 @@
+file_kind: physical_inventory
+name: missing-cable
+defaults:
+  kind: sonic
+  credentials: sonic-admin
+nodes:
+  spine-a: { role: spine, host: spine-a.test.local }
+  spine-b: { role: spine, host: spine-b.test.local }
+  leaf-a:  { role: leaf,  host: leaf-a.test.local }
+  leaf-b:  { role: leaf,  host: leaf-b.test.local }
+links:
+  # spine-a is connected to BOTH leaves; spine-b only to leaf-b.
+  - { a: [spine-a, Ethernet96],  b: [leaf-a, Ethernet96] }
+  - { a: [spine-a, Ethernet112], b: [leaf-b, Ethernet112] }
+  - { a: [spine-b, Ethernet96],  b: [leaf-b, Ethernet96] }

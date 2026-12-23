@@ -1,0 +1,18 @@
+file_kind: physical_inventory
+name: clos-3x2
+defaults:
+  kind: sonic
+  credentials: sonic-admin
+nodes:
+  spine-a: { role: spine, host: spine-a.test.local }
+  spine-b: { role: spine, host: spine-b.test.local }
+  spine-c: { role: spine, host: spine-c.test.local }
+  leaf-a:  { role: leaf,  host: leaf-a.test.local }
+  leaf-b:  { role: leaf,  host: leaf-b.test.local }
+links:
+  - { a: [spine-a, Ethernet0], b: [leaf-a, Ethernet0] }
+  - { a: [spine-a, Ethernet4], b: [leaf-b, Ethernet0] }
+  - { a: [spine-b, Ethernet0], b: [leaf-a, Ethernet4] }
+  - { a: [spine-b, Ethernet4], b: [leaf-b, Ethernet4] }
+  - { a: [spine-c, Ethernet0], b: [leaf-a, Ethernet8] }
+  - { a: [spine-c, Ethernet4], b: [leaf-b, Ethernet8] }
