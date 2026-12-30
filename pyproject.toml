@@ -67,7 +67,7 @@ reporting = [
 # steps are in the comment above TABLE_FUNCTIONS in fabricgym/_reporting/workspace/guard.py.
 sql = [
     "chdb==4.5.1",
-    "chdb-core==26.11.1",
+    "chdb-core==26.12.0",
 ]
 
 # Data analysis and plotting libraries (frames, Parquet, charts, statistics)
